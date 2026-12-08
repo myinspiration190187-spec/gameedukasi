@@ -1,0 +1,2169 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GARAGE BATTLE – SYSTEM STARTER CHALLENGE</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Rajdhani & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Rajdhani', 'sans-serif'],
+                    },
+                    colors: {
+                        esport: {
+                            bg: '#060913',
+                            panel: '#0f172a',
+                            card: '#1e293b',
+                            border: '#334155',
+                            blue: '#0284c7',
+                            blueGlow: '#38bdf8',
+                            red: '#dc2626',
+                            redGlow: '#f87171',
+                            orange: '#f97316',
+                            gold: '#eab308'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Layout 16:9 Landscape Esports & Proyektor Ready */
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #03050a;
+            color: #f8fafc;
+            overflow: hidden;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        #app-frame {
+            width: 100vw;
+            height: 56.25vw; /* 16:9 */
+            max-height: 100vh;
+            max-width: 177.78vh; /* 16:9 */
+            background: radial-gradient(circle at 50% 20%, #162238 0%, #070b14 75%, #04060c 100%);
+            position: relative;
+            overflow: hidden;
+            border: 2px solid #1e293b;
+            border-radius: 0.75rem;
+            box-shadow: 0 0 60px rgba(2, 132, 199, 0.25);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Grid Teknis Latar Bengkel Futuristik */
+        .tech-grid {
+            background-image: 
+                linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+            background-size: 36px 36px;
+        }
+
+        /* Video Webcam Latar Transparan (Mirrored) */
+        #webcam-video {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+            opacity: 0.16;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Kanvas Overlay Hand Tracking & Kursor Virtual */
+        #hand-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        /* UI Layer di atas Video, di bawah Hand Canvas */
+        .ui-layer {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            height: 100%;
+            animation: screenFade 0.28s ease-out;
+        }
+        .screen.active {
+            display: flex;
+        }
+        @keyframes screenFade {
+            from { opacity: 0; transform: scale(0.99); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Tombol Esports 3D */
+        .btn-esport {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55);
+        }
+        .btn-esport:hover {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+        }
+        .btn-esport:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+        }
+
+        /* Animasi Aliran Arus Listrik SVG */
+        @keyframes dashFlow {
+            to { stroke-dashoffset: -24; }
+        }
+        .current-flow-red {
+            stroke: #ef4444;
+            stroke-width: 5;
+            stroke-dasharray: 8 4;
+            animation: dashFlow 0.55s linear infinite;
+            filter: drop-shadow(0 0 6px #ef4444);
+        }
+        .current-flow-amber {
+            stroke: #f59e0b;
+            stroke-width: 4;
+            stroke-dasharray: 8 4;
+            animation: dashFlow 0.55s linear infinite;
+            filter: drop-shadow(0 0 5px #f59e0b);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 99px; }
+
+        /* Print Styling untuk Cetak Hasil Pertandingan */
+        @media print {
+            body { background: white !important; color: black !important; }
+            #app-frame { border: none; box-shadow: none; width: 100%; height: auto; max-width: none; max-height: none; background: white !important; }
+            #webcam-video, #hand-canvas, .no-print { display: none !important; }
+            .print-dark { color: #0f172a !important; background: #f8fafc !important; border-color: #cbd5e1 !important; }
+        }
+
+        /* Splashscreen 16:9 Full-Bleed */
+        #screen-splash {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            aspect-ratio: 16 / 9;
+            background-color: #04060c;
+            overflow: hidden;
+        }
+        #splash-artwork-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            display: block;
+        }
+        .splash-overlay-gradient {
+            background: linear-gradient(to top, rgba(4, 6, 12, 0.92) 0%, rgba(4, 6, 12, 0.25) 45%, rgba(4, 6, 12, 0.1) 100%);
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-frame" class="tech-grid">
+    <!-- Video Webcam (Mirrored) -->
+    <video id="webcam-video" autoplay playsinline muted></video>
+    <!-- Kanvas Overlay Kursor Tangan & Garis Kabel Virtual -->
+    <canvas id="hand-canvas" width="1920" height="1080"></canvas>
+
+    <div class="ui-layer">
+
+        <!-- ================= STATUS BAR KAMERA & TELEMETRI ATAS ================= -->
+        <div id="telemetry-bar" class="w-full bg-slate-950/90 border-b border-slate-800 px-5 py-1.5 flex items-center justify-between text-xs z-30 no-print">
+            <div class="flex items-center gap-3">
+                <span id="ind-cam" class="flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-slate-800 text-slate-400 font-semibold">
+                    <i class="fas fa-video"></i> Kamera: Menunggu
+                </span>
+                <span id="ind-hand-a" class="flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-sky-950/80 border border-sky-700/40 text-sky-400 font-semibold">
+                    <i class="fas fa-hand-point-up"></i> Team A: Belum Terdeteksi
+                </span>
+                <span id="ind-hand-b" class="flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-red-950/80 border border-red-700/40 text-red-400 font-semibold">
+                    <i class="fas fa-hand-point-up"></i> Team B: Belum Terdeteksi
+                </span>
+            </div>
+
+            <!-- Peringatan Zona / Ambiguitas -->
+            <div id="zone-warning-banner" class="hidden px-3 py-0.5 rounded bg-amber-500/20 border border-amber-400 text-amber-300 font-bold animate-pulse">
+                <i class="fas fa-triangle-exclamation mr-1"></i> <span id="zone-warning-text">Tangan keluar zona atau bertumpuk!</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="HandTracker.toggleMouseFallback()" id="btn-mouse-mode" class="px-2.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 transition" title="Aktifkan/Nonaktifkan Uji Coba Mouse">
+                    <i class="fas fa-computer-mouse mr-1 text-orange-400"></i> Mode Mouse: OFF
+                </button>
+                <button onclick="GameEngine.togglePause()" id="btn-pause" class="hidden px-2.5 py-0.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-bold transition">
+                    <i class="fas fa-pause mr-1"></i> JEDA (P)
+                </button>
+                <button onclick="UI.openModal('modal-settings')" class="px-2.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-600 font-bold transition">
+                    <i class="fas fa-sliders mr-1"></i> MODE GURU
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= SPLASHSCREEN 16:9 (SEBELUM MENU HOME) ================= -->
+        <section id="screen-splash" class="screen active flex-col justify-end items-center">
+            <img id="splash-artwork-img"
+                src="https://i.ibb.co.com/zTtmrJjF/Garage-Battle-System-Starter-Challenge.png"
+                alt="Garage Battle System Starter Challenge"
+                onerror="this.onerror=null;this.src='https://placehold.co/1920x1080/070b14/38bdf8?text=GARAGE+BATTLE+-+SYSTEM+STARTER+CHALLENGE';">
+
+            <div class="splash-overlay-gradient absolute inset-0 flex flex-col justify-end items-center pb-8 px-6 pointer-events-none">
+                <button id="btn-splash-start" data-interactive="true" onclick="GameEngine.enterHomeFromSplash()"
+                    class="pointer-events-auto btn-esport bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600 hover:from-orange-400 hover:to-amber-500 text-white font-display font-extrabold text-2xl lg:text-3xl tracking-wider px-12 py-3.5 rounded-2xl border-2 border-amber-200/80 flex items-center gap-3 shadow-2xl shadow-orange-500/40">
+                    <i class="fas fa-play"></i> MULAI
+                </button>
+            </div>
+        </section>
+
+        <!-- ================= SCREEN 0: HALAMAN UTAMA (ESPORTS LOBBY) ================= -->
+        <section id="screen-home" class="screen flex-col justify-between p-8">
+            <!-- Header Brand -->
+            <div class="flex justify-between items-center">
+                <div class="flex items-center gap-3 bg-slate-900/90 border border-slate-700/80 px-4 py-2 rounded-xl shadow-lg">
+                    <div class="w-11 h-11 rounded-lg bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center text-white text-2xl shadow">
+                        <i class="fas fa-gears"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-extrabold tracking-widest text-orange-400 uppercase block">SMK TEKNIK KENDARAAN RINGAN (XI TKR/TBKR)</span>
+                        <span class="text-xs text-slate-300">Pemeliharaan Kelistrikan Kendaraan Ringan (PKKR)</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-700 px-4 py-2 rounded-xl text-xs">
+                    <i class="fas fa-hand-sparkles text-sky-400 text-base"></i>
+                    <span>Kontrol Tanpa Sentuh: <b>Telunjuk = Kursor</b> | <b>Pinch (Jepit) = Klik / Tarik</b></span>
+                </div>
+            </div>
+
+            <!-- Hero Title & Versus Banner -->
+            <div class="my-auto flex flex-col items-center text-center max-w-5xl mx-auto">
+                <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-orange-500/15 border border-orange-500/40 text-orange-400 text-xs font-extrabold tracking-widest uppercase mb-3">
+                    <i class="fas fa-bolt"></i> DUAL-HAND WEBCAM COMPETITIVE ARENA • 25 TANTANGAN
+                </div>
+
+                <h1 class="font-display font-extrabold text-6xl lg:text-7xl tracking-tight leading-none text-white drop-shadow-lg">
+                    GARAGE <span class="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-amber-300">BATTLE</span>
+                </h1>
+                <h2 class="font-display font-bold text-2xl lg:text-3xl tracking-widest text-sky-400 mt-1 mb-6">
+                    SYSTEM STARTER CHALLENGE
+                </h2>
+
+                <!-- Kartu Tim A vs Tim B -->
+                <div class="grid grid-cols-11 gap-4 w-full max-w-3xl items-center mb-7">
+                    <div class="col-span-5 bg-gradient-to-r from-sky-950/90 to-slate-900/90 border-2 border-sky-500 rounded-2xl p-4 text-left shadow-lg shadow-sky-500/10">
+                        <span class="text-[11px] font-extrabold text-sky-400 uppercase tracking-wider block">ZONA KIRI KAMERA</span>
+                        <div class="flex items-center justify-between mt-1">
+                            <strong id="home-team-a-name" class="font-display font-extrabold text-2xl text-white">TEAM A (BLUE)</strong>
+                            <i class="fas fa-shield-halved text-sky-400 text-2xl"></i>
+                        </div>
+                        <span class="text-xs text-slate-400">1 Pemain Aktif • Kursor Biru</span>
+                    </div>
+
+                    <div class="col-span-1 font-display font-extrabold text-3xl text-orange-500">VS</div>
+
+                    <div class="col-span-5 bg-gradient-to-l from-red-950/90 to-slate-900/90 border-2 border-red-500 rounded-2xl p-4 text-right shadow-lg shadow-red-500/10">
+                        <span class="text-[11px] font-extrabold text-red-400 uppercase tracking-wider block">ZONA KANAN KAMERA</span>
+                        <div class="flex items-center justify-between mt-1">
+                            <i class="fas fa-fire text-red-400 text-2xl"></i>
+                            <strong id="home-team-b-name" class="font-display font-extrabold text-2xl text-white">TEAM B (RED)</strong>
+                        </div>
+                        <span class="text-xs text-slate-400">1 Pemain Aktif • Kursor Merah</span>
+                    </div>
+                </div>
+
+                <!-- 5 Tombol Menu Utama Sesuai Spesifikasi -->
+                <div class="flex flex-wrap justify-center gap-3.5 w-full">
+                    <button onclick="GameEngine.startCalibrationFlow()" class="btn-esport bg-gradient-to-r from-orange-500 to-amber-600 text-white font-display font-extrabold text-2xl px-8 py-4 rounded-xl flex items-center gap-3 shadow-lg shadow-orange-500/30">
+                        <i class="fas fa-play"></i> MULAI GAME
+                    </button>
+                    <button onclick="UI.openModal('modal-guide')" class="btn-esport bg-slate-800 border border-slate-600 text-white font-display font-bold text-lg px-5 py-4 rounded-xl flex items-center gap-2">
+                        <i class="fas fa-gamepad text-sky-400"></i> PETUNJUK PERMAINAN
+                    </button>
+                    <button onclick="UI.openModal('modal-materi')" class="btn-esport bg-slate-800 border border-slate-600 text-white font-display font-bold text-lg px-5 py-4 rounded-xl flex items-center gap-2">
+                        <i class="fas fa-book-open text-emerald-400"></i> MATERI SISTEM STARTER
+                    </button>
+                    <button onclick="UI.openModal('modal-settings')" class="btn-esport bg-slate-800 border border-slate-600 text-white font-display font-bold text-lg px-5 py-4 rounded-xl flex items-center gap-2">
+                        <i class="fas fa-cog text-amber-400"></i> PENGATURAN
+                    </button>
+                    <button onclick="UI.openHistoryModal()" class="btn-esport bg-slate-800 border border-slate-600 text-white font-display font-bold text-lg px-5 py-4 rounded-xl flex items-center gap-2">
+                        <i class="fas fa-trophy text-yellow-400"></i> HASIL PERMAINAN
+                    </button>
+                </div>
+            </div>
+
+            <!-- Footer Info -->
+            <div class="flex justify-between items-center text-xs text-slate-400 border-t border-slate-800/80 pt-3">
+                <span><i class="fas fa-server text-sky-400 mr-1"></i> Jalankan melalui <b>localhost</b> atau <b>HTTPS</b> agar browser mengizinkan akses webcam.</span>
+                <span>5 Babak • 25 Tantangan • Skor Maksimal 400 Poin/Tim</span>
+            </div>
+        </section>
+
+        <!-- ================= SCREEN 1: KALIBRASI ZONA KAMERA DUA TANGAN ================= -->
+        <section id="screen-calibration" class="screen flex-col justify-between p-6">
+            <div class="text-center">
+                <span class="px-3 py-1 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 text-xs font-bold uppercase tracking-wider">
+                    TAHAP PERSIAPAN & KALIBRASI WEBCAM
+                </span>
+                <h2 class="font-display font-extrabold text-3xl text-white mt-1">KALIBRASI POSISI TANGAN TEAM A & TEAM B</h2>
+                <p class="text-xs text-slate-300 max-w-2xl mx-auto">
+                    Berdirilah di depan webcam. Arahkan ujung jari telunjuk masing-masing tim ke target zona di bawah ini dan lakukan gerakan <b>PINCH (rapatkan ibu jari & telunjuk)</b> untuk mengonfirmasi kesiapan!
+                </p>
+            </div>
+
+            <!-- Arena Kalibrasi Split Kiri vs Kanan -->
+            <div class="grid grid-cols-2 gap-8 my-auto h-[65%] px-8 relative">
+                <!-- Garis Pemisah Tengah -->
+                <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 border-l-2 border-dashed border-slate-600 flex items-center justify-center">
+                    <span class="bg-slate-900 border border-slate-600 text-slate-300 text-[10px] font-bold px-2 py-1 rounded uppercase">Batas Zona</span>
+                </div>
+
+                <!-- Zona Kalibrasi Team A (Kiri) -->
+                <div class="bg-sky-950/40 border-2 border-sky-500/60 rounded-3xl p-6 flex flex-col items-center justify-between relative">
+                    <div class="text-center">
+                        <span class="text-xs font-extrabold text-sky-400 uppercase tracking-widest">ZONA KIRI (X: 0% – 48%)</span>
+                        <h3 id="cal-name-a" class="font-display font-extrabold text-3xl text-white">TEAM A (BLUE)</h3>
+                    </div>
+
+                    <button id="cal-target-a" data-interactive="true" data-team="A" onclick="Calibration.confirmReady('A')"
+                        class="w-44 h-44 rounded-full border-4 border-dashed border-sky-400 bg-sky-500/20 hover:bg-sky-500/30 flex flex-col items-center justify-center transition-all shadow-lg shadow-sky-500/20">
+                        <i id="cal-icon-a" class="fas fa-hand-pinch text-4xl text-sky-300 mb-2"></i>
+                        <span id="cal-status-a" class="font-display font-bold text-lg text-white">PINCH DI SINI</span>
+                        <span class="text-[11px] text-sky-300">Untuk Siap</span>
+                    </button>
+
+                    <div class="text-xs text-slate-300 text-center">
+                        Status Deteksi: <b id="cal-det-a" class="text-amber-400">Mencari tangan kiri...</b>
+                    </div>
+                </div>
+
+                <!-- Zona Kalibrasi Team B (Kanan) -->
+                <div class="bg-red-950/40 border-2 border-red-500/60 rounded-3xl p-6 flex flex-col items-center justify-between relative">
+                    <div class="text-center">
+                        <span class="text-xs font-extrabold text-red-400 uppercase tracking-widest">ZONA KANAN (X: 52% – 100%)</span>
+                        <h3 id="cal-name-b" class="font-display font-extrabold text-3xl text-white">TEAM B (RED)</h3>
+                    </div>
+
+                    <button id="cal-target-b" data-interactive="true" data-team="B" onclick="Calibration.confirmReady('B')"
+                        class="w-44 h-44 rounded-full border-4 border-dashed border-red-400 bg-red-500/20 hover:bg-red-500/30 flex flex-col items-center justify-center transition-all shadow-lg shadow-red-500/20">
+                        <i id="cal-icon-b" class="fas fa-hand-pinch text-4xl text-red-300 mb-2"></i>
+                        <span id="cal-status-b" class="font-display font-bold text-lg text-white">PINCH DI SINI</span>
+                        <span class="text-[11px] text-red-300">Untuk Siap</span>
+                    </button>
+
+                    <div class="text-xs text-slate-300 text-center">
+                        Status Deteksi: <b id="cal-det-b" class="text-amber-400">Mencari tangan kanan...</b>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kontrol Bawah Kalibrasi -->
+            <div class="flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-5 py-3">
+                <button onclick="GameEngine.goHome()" class="btn-esport bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2 rounded-lg text-xs font-bold">
+                    <i class="fas fa-arrow-left mr-1"></i> KEMBALI
+                </button>
+                <div id="cal-instruction-msg" class="text-sm font-semibold text-amber-300">
+                    <i class="fas fa-info-circle mr-1"></i> Kedua tim harus melakukan PINCH pada lingkaran target masing-masing untuk memulai pertandingan!
+                </div>
+                <button onclick="GameEngine.startMatch()" class="btn-esport bg-emerald-600 hover:bg-emerald-500 text-white font-display font-bold px-5 py-2 rounded-lg text-sm">
+                    MULAI SEKARANG <i class="fas fa-forward ml-1"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- ================= SCREEN 2: ARENA PERTANDINGAN UTAMA (5 BABAK) ================= -->
+        <section id="screen-arena" class="screen flex-col justify-between p-4">
+            <!-- Header Skorboard Esports & Countdown Timer -->
+            <div class="grid grid-cols-12 gap-3 items-center bg-slate-900/95 border border-slate-700 rounded-2xl px-4 py-2 shadow-xl">
+                <!-- Skor Team A -->
+                <div class="col-span-4 flex items-center justify-between bg-gradient-to-r from-sky-900/80 to-slate-900 border border-sky-500/50 rounded-xl px-4 py-1.5">
+                    <div>
+                        <span id="hud-name-a" class="font-display font-extrabold text-lg text-sky-400 block leading-none">TEAM A</span>
+                        <span id="hud-state-a" class="text-[11px] text-slate-300 font-semibold">Status: Aktif</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] text-slate-400 block">SKOR</span>
+                        <span id="hud-score-a" class="font-display font-extrabold text-3xl text-white leading-none">0</span>
+                    </div>
+                </div>
+
+                <!-- Info Babak & Timer Tengah -->
+                <div class="col-span-4 flex flex-col items-center justify-center text-center">
+                    <span id="hud-round-badge" class="text-[11px] font-extrabold text-orange-400 uppercase tracking-widest">
+                        BABAK 1: COMPONENT HUNTER • TANTANGAN 1/5
+                    </span>
+                    <div class="flex items-center gap-3 mt-0.5">
+                        <div class="bg-slate-950 border border-slate-700 px-4 py-0.5 rounded-lg flex items-center gap-2">
+                            <i class="fas fa-stopwatch text-amber-400"></i>
+                            <span id="hud-timer" class="font-display font-extrabold text-2xl text-amber-400">15</span>
+                            <span class="text-xs text-slate-400">detik</span>
+                        </div>
+                        <span id="hud-points-worth" class="text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-1 rounded-lg">
+                            +10 Poin
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Skor Team B -->
+                <div class="col-span-4 flex items-center justify-between bg-gradient-to-l from-red-900/80 to-slate-900 border border-red-500/50 rounded-xl px-4 py-1.5">
+                    <div class="text-left">
+                        <span class="text-[10px] text-slate-400 block">SKOR</span>
+                        <span id="hud-score-b" class="font-display font-extrabold text-3xl text-white leading-none">0</span>
+                    </div>
+                    <div class="text-right">
+                        <span id="hud-name-b" class="font-display font-extrabold text-lg text-red-400 block leading-none">TEAM B</span>
+                        <span id="hud-state-b" class="text-[11px] text-slate-300 font-semibold">Status: Aktif</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kontainer Konten Tantangan Dinamis (Berubah sesuai Babak 1-5) -->
+            <div id="arena-stage" class="flex-1 my-2.5 bg-slate-900/90 border border-slate-700/90 rounded-2xl p-4 relative overflow-hidden flex flex-col justify-between">
+                <!-- Diisi secara dinamis oleh ChallengeRenderer -->
+            </div>
+
+            <!-- Footer Umpan Balik / Pembahasan Singkat Tantangan -->
+            <div id="arena-feedback-bar" class="bg-slate-900/95 border border-slate-700 rounded-xl px-4 py-2 flex items-center justify-between text-xs">
+                <div class="flex items-center gap-2 text-slate-300">
+                    <i class="fas fa-circle-info text-sky-400 text-base"></i>
+                    <span id="arena-feedback-text">Arahkan kursor telunjuk ke pilihan jawaban atau komponen, lalu lakukan gerakan PINCH!</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-slate-400">Bonus Kecepatan: <b class="text-amber-400">+2 Poin</b></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= SCREEN 3: JEDA ANTARBABAK (INTERMISSION) ================= -->
+        <section id="screen-intermission" class="screen flex-col items-center justify-center p-8 text-center">
+            <div class="bg-slate-900/95 border-2 border-orange-500/60 rounded-3xl p-8 max-w-2xl w-full shadow-2xl">
+                <span class="px-4 py-1 rounded-full bg-orange-500/20 text-orange-400 text-xs font-extrabold uppercase tracking-widest">
+                    BABAK SELESAI!
+                </span>
+                <h2 id="inter-title" class="font-display font-extrabold text-4xl text-white mt-2 mb-1">
+                    PERSIAPAN BABAK 2: MECHANIC ASSEMBLY
+                </h2>
+                <p id="inter-desc" class="text-sm text-slate-300 mb-6">
+                    Rakit komponen motor starter sesuai urutan konstruksi mekanis!
+                </p>
+
+                <div class="grid grid-cols-2 gap-4 mb-6">
+                    <div class="bg-sky-950/80 border border-sky-500/50 rounded-2xl p-4">
+                        <span id="inter-team-a" class="text-xs font-bold text-sky-400 block">TEAM A</span>
+                        <span id="inter-score-a" class="font-display font-extrabold text-4xl text-white">0</span>
+                    </div>
+                    <div class="bg-red-950/80 border border-red-500/50 rounded-2xl p-4">
+                        <span id="inter-team-b" class="text-xs font-bold text-red-400 block">TEAM B</span>
+                        <span id="inter-score-b" class="font-display font-extrabold text-4xl text-white">0</span>
+                    </div>
+                </div>
+
+                <div class="text-sm text-amber-400 font-bold">
+                    Babak berikutnya dimulai dalam <span id="inter-countdown" class="text-2xl font-display">4</span> detik...
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= SCREEN 4: HASIL AKHIR & PENGHARGAAN ================= -->
+        <section id="screen-result" class="screen flex-col justify-between p-6 overflow-y-auto">
+            <div class="text-center">
+                <span class="px-4 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-extrabold uppercase tracking-widest">
+                    PERTANDINGAN SELESAI • REKAP KOMPETENSI PKKR
+                </span>
+                <h2 id="res-winner-banner" class="font-display font-extrabold text-4xl lg:text-5xl text-white mt-1 drop-shadow">
+                    PEMENANG: TEAM A (BLUE) 🏆
+                </h2>
+                <p id="res-duration" class="text-xs text-slate-400 mt-0.5">Waktu Penyelesaian: 00:00</p>
+            </div>
+
+            <!-- Perbandingan Skor & Statistik Kedua Tim -->
+            <div class="grid grid-cols-2 gap-6 max-w-5xl w-full mx-auto my-3">
+                <!-- Rekap Team A -->
+                <div class="bg-slate-900/95 border-2 border-sky-500 rounded-2xl p-5 print-dark">
+                    <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-3">
+                        <div>
+                            <span class="text-xs font-bold text-sky-400 uppercase">ZONA KIRI</span>
+                            <h3 id="res-name-a" class="font-display font-extrabold text-2xl text-white">TEAM A (BLUE)</h3>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs text-slate-400 block">TOTAL SKOR</span>
+                            <span id="res-score-a" class="font-display font-extrabold text-4xl text-sky-400">0</span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center text-xs mb-3">
+                        <div class="bg-slate-800/80 p-2 rounded-lg">
+                            <span class="text-slate-400 block">Benar</span>
+                            <strong id="res-correct-a" class="text-emerald-400 text-lg font-display">0</strong>
+                        </div>
+                        <div class="bg-slate-800/80 p-2 rounded-lg">
+                            <span class="text-slate-400 block">Salah</span>
+                            <strong id="res-wrong-a" class="text-red-400 text-lg font-display">0</strong>
+                        </div>
+                        <div class="bg-slate-800/80 p-2 rounded-lg">
+                            <span class="text-slate-400 block">Akurasi</span>
+                            <strong id="res-acc-a" class="text-amber-400 text-lg font-display">0%</strong>
+                        </div>
+                    </div>
+                    <div id="res-round-breakdown-a" class="text-[11px] text-slate-300 space-y-1 mb-3 bg-slate-950/70 p-2.5 rounded-lg"></div>
+                    <div id="res-awards-a" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <!-- Rekap Team B -->
+                <div class="bg-slate-900/95 border-2 border-red-500 rounded-2xl p-5 print-dark">
+                    <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-3">
+                        <div>
+                            <span class="text-xs font-bold text-red-400 uppercase">ZONA KANAN</span>
+                            <h3 id="res-name-b" class="font-display font-extrabold text-2xl text-white">TEAM B (RED)</h3>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs text-slate-400 block">TOTAL SKOR</span>
+                            <span id="res-score-b" class="font-display font-extrabold text-4xl text-red-400">0</span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center text-xs mb-3">
+                        <div class="bg-slate-800/80 p-2 rounded-lg">
+                            <span class="text-slate-400 block">Benar</span>
+                            <strong id="res-correct-b" class="text-emerald-400 text-lg font-display">0</strong>
+                        </div>
+                        <div class="bg-slate-800/80 p-2 rounded-lg">
+                            <span class="text-slate-400 block">Salah</span>
+                            <strong id="res-wrong-b" class="text-red-400 text-lg font-display">0</strong>
+                        </div>
+                        <div class="bg-slate-800/80 p-2 rounded-lg">
+                            <span class="text-slate-400 block">Akurasi</span>
+                            <strong id="res-acc-b" class="text-amber-400 text-lg font-display">0%</strong>
+                        </div>
+                    </div>
+                    <div id="res-round-breakdown-b" class="text-[11px] text-slate-300 space-y-1 mb-3 bg-slate-950/70 p-2.5 rounded-lg"></div>
+                    <div id="res-awards-b" class="flex flex-wrap gap-1.5"></div>
+                </div>
+            </div>
+
+            <!-- 5 Tombol Aksi Hasil Akhir Sesuai Spesifikasi -->
+            <div class="flex flex-wrap justify-center gap-3 no-print">
+                <button onclick="GameEngine.startCalibrationFlow()" class="btn-esport bg-orange-500 text-white font-display font-bold px-5 py-2.5 rounded-xl text-base flex items-center gap-2">
+                    <i class="fas fa-rotate-right"></i> MAIN LAGI
+                </button>
+                <button onclick="UI.openModal('modal-review')" class="btn-esport bg-sky-600 text-white font-display font-bold px-5 py-2.5 rounded-xl text-base flex items-center gap-2">
+                    <i class="fas fa-list-check"></i> LIHAT PEMBAHASAN
+                </button>
+                <button onclick="window.print()" class="btn-esport bg-emerald-600 text-white font-display font-bold px-5 py-2.5 rounded-xl text-base flex items-center gap-2">
+                    <i class="fas fa-print"></i> CETAK HASIL
+                </button>
+                <button onclick="GameEngine.resetStoredScores()" class="btn-esport bg-red-700 text-white font-display font-bold px-5 py-2.5 rounded-xl text-base flex items-center gap-2">
+                    <i class="fas fa-trash"></i> RESET SKOR
+                </button>
+                <button onclick="GameEngine.goHome()" class="btn-esport bg-slate-700 text-white font-display font-bold px-5 py-2.5 rounded-xl text-base flex items-center gap-2">
+                    <i class="fas fa-home"></i> KEMBALI KE MENU
+                </button>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- ================= OVERLAY JEDA (PAUSE) ================= -->
+    <div id="pause-overlay" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-40 flex flex-col items-center justify-center text-center p-6">
+        <i class="fas fa-pause-circle text-6xl text-amber-400 mb-3"></i>
+        <h2 class="font-display font-extrabold text-4xl text-white mb-2">PERMAINAN DIJEDA OLEH GURU</h2>
+        <p class="text-sm text-slate-300 mb-6">Timer dihentikan sementara. Tekan tombol di bawah atau tombol <b>P</b> pada keyboard untuk melanjutkan.</p>
+        <div class="flex gap-4">
+            <button onclick="GameEngine.togglePause()" class="btn-esport bg-emerald-600 text-white font-display font-bold text-xl px-8 py-3 rounded-xl">
+                <i class="fas fa-play mr-2"></i> LANJUTKAN PERTANDINGAN
+            </button>
+            <button onclick="GameEngine.goHome()" class="btn-esport bg-slate-700 text-white font-display font-bold text-xl px-6 py-3 rounded-xl">
+                KE MENU UTAMA
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= MODAL MODE GURU / PENGATURAN ================= -->
+    <div id="modal-settings" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-6">
+        <div class="bg-slate-900 border-2 border-amber-500/50 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl">
+            <div class="bg-slate-800 px-6 py-3.5 flex justify-between items-center border-b border-slate-700">
+                <h3 class="font-display font-bold text-2xl text-amber-400"><i class="fas fa-sliders mr-2"></i> PENGATURAN & MODE GURU</h3>
+                <button onclick="UI.closeModal('modal-settings')" class="text-slate-400 hover:text-white text-2xl"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-6 space-y-4 text-sm">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-xs font-bold text-sky-400 uppercase block mb-1">Nama Team A (Zona Kiri)</label>
+                        <input type="text" id="cfg-name-a" value="TEAM A (BLUE)" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white font-bold">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-red-400 uppercase block mb-1">Nama Team B (Zona Kanan)</label>
+                        <input type="text" id="cfg-name-b" value="TEAM B (RED)" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white font-bold">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-xs font-bold text-slate-300 uppercase block mb-1">
+                            Sensitivitas Pinch (Ambang Jarak): <span id="cfg-pinch-val" class="text-orange-400">0.055</span>
+                        </label>
+                        <input type="range" id="cfg-pinch-range" min="0.03" max="0.09" step="0.005" value="0.055" oninput="Settings.updatePinch(this.value)" class="w-full accent-orange-500">
+                        <span class="text-[11px] text-slate-400">Geser ke kanan jika pinch sulit terdeteksi.</span>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-300 uppercase block mb-1">
+                            Volume Efek Suara: <span id="cfg-vol-val" class="text-sky-400">80%</span>
+                        </label>
+                        <input type="range" id="cfg-vol-range" min="0" max="100" step="10" value="80" oninput="Settings.updateVolume(this.value)" class="w-full accent-sky-500">
+                    </div>
+                </div>
+
+                <div class="bg-slate-800/80 p-3.5 rounded-xl border border-slate-700 flex flex-wrap gap-2.5 justify-between items-center">
+                    <span class="text-xs font-bold text-slate-300">Kontrol Perangkat & Sesi:</span>
+                    <div class="flex gap-2">
+                        <button onclick="HandTracker.initWebcam()" class="bg-sky-600 hover:bg-sky-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold">
+                            <i class="fas fa-video mr-1"></i> Aktifkan Webcam
+                        </button>
+                        <button onclick="UI.closeModal('modal-settings'); GameEngine.startCalibrationFlow();" class="bg-amber-600 hover:bg-amber-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold">
+                            <i class="fas fa-crosshairs mr-1"></i> Kalibrasi Ulang
+                        </button>
+                        <button onclick="UI.closeModal('modal-settings'); UI.openModal('modal-review');" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold">
+                            <i class="fas fa-book mr-1"></i> Bank Pembahasan
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-slate-800 px-6 py-3 flex justify-end gap-3 border-t border-slate-700">
+                <button onclick="Settings.saveAndClose()" class="btn-esport bg-orange-500 text-white font-display font-bold px-6 py-2 rounded-xl">SIMPAN PENGATURAN</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL PETUNJUK PERMAINAN ================= -->
+    <div id="modal-guide" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-6">
+        <div class="bg-slate-900 border-2 border-sky-500/50 rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl">
+            <div class="bg-slate-800 px-6 py-3.5 flex justify-between items-center border-b border-slate-700">
+                <h3 class="font-display font-bold text-2xl text-sky-400"><i class="fas fa-gamepad mr-2"></i> PETUNJUK PERMAINAN & KENDALI TANGAN</h3>
+                <button onclick="UI.closeModal('modal-guide')" class="text-slate-400 hover:text-white text-2xl"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-6 space-y-3 text-xs text-slate-200 leading-relaxed">
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-sky-950/60 border border-sky-500/40 p-3 rounded-xl">
+                        <strong class="text-sky-400 text-sm block mb-1">1. Posisi Pemain & Webcam</strong>
+                        Posisikan 1 webcam menghadap kedua pemain. Pemain <b>Team A</b> mengendalikan area kiri layar (kursor biru), sedangkan pemain <b>Team B</b> mengendalikan area kanan layar (kursor merah).
+                    </div>
+                    <div class="bg-orange-950/60 border border-orange-500/40 p-3 rounded-xl">
+                        <strong class="text-orange-400 text-sm block mb-1">2. Gerakan Pointing & Pinch</strong>
+                        Gerakkan <b>ujung jari telunjuk</b> untuk mengarahkan kursor. Rapatkan ujung <b>ibu jari dan telunjuk (Pinch)</b> untuk mengklik jawaban, mengambil komponen, atau menarik kabel!
+                    </div>
+                </div>
+                <div class="bg-slate-800 p-3.5 rounded-xl border border-slate-700 space-y-1">
+                    <strong class="text-amber-400 block text-sm">Struktur 5 Babak Kompetisi (Total 25 Tantangan • 15 Detik/Tantangan):</strong>
+                    <p>• <b>Babak 1 – Component Hunter (10 Poin/soal):</b> Pilih nama & fungsi komponen starter secara cepat.</p>
+                    <p>• <b>Babak 2 – Mechanic Assembly (20 Poin/soal):</b> Tarik (Pinch & Drag) komponen motor starter ke slot rakitan yang tepat.</p>
+                    <p>• <b>Babak 3 – Electric Circuit (30 Poin/soal):</b> Hubungkan kabel terputus pada terminal sistem starter (30, 50, C, Relay).</p>
+                    <p>• <b>Babak 4 – Troubleshooting (30 Poin/soal):</b> Analisis gejala kerusakan & hasil pengukuran sistem starter.</p>
+                    <p>• <b>Babak 5 – Final Battle (50 Poin/soal):</b> Studi kasus HOTS tingkat lanjut. Tim tercepat yang benar meraih bonus skor!</p>
+                </div>
+            </div>
+            <div class="bg-slate-800 px-6 py-3 flex justify-end border-t border-slate-700">
+                <button onclick="UI.closeModal('modal-guide')" class="btn-esport bg-sky-600 text-white font-display font-bold px-6 py-2 rounded-xl">SIAP BERTANDING!</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL MATERI SISTEM STARTER ================= -->
+    <div id="modal-materi" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-6">
+        <div class="bg-slate-900 border-2 border-emerald-500/50 rounded-2xl w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="bg-slate-800 px-6 py-3.5 flex justify-between items-center border-b border-slate-700">
+                <h3 class="font-display font-bold text-2xl text-emerald-400"><i class="fas fa-book-open mr-2"></i> MATERI PEMBELAJARAN SISTEM STARTER MOBIL</h3>
+                <button onclick="UI.closeModal('modal-materi')" class="text-slate-400 hover:text-white text-2xl"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-4 text-xs text-slate-200 leading-relaxed">
+                <div class="bg-slate-800/80 p-4 rounded-xl border border-slate-700">
+                    <h4 class="font-display font-bold text-base text-orange-400 mb-1">A. Komponen Utama Motor Starter & Fungsinya</h4>
+                    <div class="grid grid-cols-2 gap-2 mt-2">
+                        <div class="bg-slate-900 p-2.5 rounded-lg"><b>1. Magnetic Switch (Solenoid):</b> Menggerakkan drive lever (via Pull-in & Hold-in coil) serta menghubungkan arus utama terminal 30 ke terminal C.</div>
+                        <div class="bg-slate-900 p-2.5 rounded-lg"><b>2. Armature:</b> Kumparan berputar yang menghasilkan momen puntir (torsi) akibat interaksi medan magnet.</div>
+                        <div class="bg-slate-900 p-2.5 rounded-lg"><b>3. Field Coil & Yoke:</b> Menghasilkan medan magnet elektromagnetik kuat di sekeliling armature.</div>
+                        <div class="bg-slate-900 p-2.5 rounded-lg"><b>4. Brush & Komutator:</b> Meneruskan arus listrik dari field coil ke kumparan armature yang berputar.</div>
+                        <div class="bg-slate-900 p-2.5 rounded-lg"><b>5. Overrunning Clutch:</b> Kopling satu arah yang meneruskan putaran ke pinion gear namun membebaskannya saat mesin sudah hidup.</div>
+                        <div class="bg-slate-900 p-2.5 rounded-lg"><b>6. Pinion Gear & Drive Lever:</b> Tuas mendorong pinion gear berkaitan dengan ring gear flywheel untuk memutar poros engkol.</div>
+                    </div>
+                </div>
+                <div class="bg-slate-800/80 p-4 rounded-xl border border-slate-700">
+                    <h4 class="font-display font-bold text-base text-sky-400 mb-1">B. Rangkaian Kontrol vs Rangkaian Utama</h4>
+                    <p>• <b>Rangkaian Kontrol:</b> Baterai (+) → Fuse → Kunci Kontak (ST) → Kumparan Relay Starter → Massa. Saklar relay menutup mengalirkan arus ke Terminal 50 Solenoid.</p>
+                    <p>• <b>Rangkaian Utama:</b> Baterai (+) → Terminal 30 Solenoid → Contact Plate → Terminal C → Field Coil → Brush (+) → Komutator → Armature → Brush (-) → Massa.</p>
+                </div>
+            </div>
+            <div class="bg-slate-800 px-6 py-3 flex justify-end border-t border-slate-700">
+                <button onclick="UI.closeModal('modal-materi')" class="btn-esport bg-emerald-600 text-white font-display font-bold px-6 py-2 rounded-xl">TUTUP MATERI</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL PEMBAHASAN 25 TANTANGAN ================= -->
+    <div id="modal-review" class="hidden fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-6">
+        <div class="bg-slate-900 border-2 border-sky-500/50 rounded-2xl w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="bg-slate-800 px-6 py-3.5 flex justify-between items-center border-b border-slate-700">
+                <h3 class="font-display font-bold text-2xl text-sky-400"><i class="fas fa-list-check mr-2"></i> PEMBAHASAN LENGKAP 25 TANTANGAN</h3>
+                <button onclick="UI.closeModal('modal-review')" class="text-slate-400 hover:text-white text-2xl"><i class="fas fa-times"></i></button>
+            </div>
+            <div id="review-list-container" class="p-6 overflow-y-auto space-y-3 text-xs">
+                <!-- Diisi JS -->
+            </div>
+            <div class="bg-slate-800 px-6 py-3 flex justify-end border-t border-slate-700">
+                <button onclick="UI.closeModal('modal-review')" class="btn-esport bg-sky-600 text-white font-display font-bold px-6 py-2 rounded-xl">TUTUP</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL RIWAYAT HASIL PERMAINAN ================= -->
+    <div id="modal-history" class="hidden fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-6">
+        <div class="bg-slate-900 border-2 border-yellow-500/50 rounded-2xl w-full max-w-3xl max-h-[80vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="bg-slate-800 px-6 py-3.5 flex justify-between items-center border-b border-slate-700">
+                <h3 class="font-display font-bold text-2xl text-yellow-400"><i class="fas fa-trophy mr-2"></i> RIWAYAT HASIL PERTANDINGAN KELAS</h3>
+                <button onclick="UI.closeModal('modal-history')" class="text-slate-400 hover:text-white text-2xl"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-6 overflow-y-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-700 text-slate-400 uppercase">
+                            <th class="py-2 px-3">Tanggal</th>
+                            <th class="py-2 px-3">Team A</th>
+                            <th class="py-2 px-3">Team B</th>
+                            <th class="py-2 px-3">Pemenang</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-table-body" class="divide-y divide-slate-800"></tbody>
+                </table>
+            </div>
+            <div class="bg-slate-800 px-6 py-3 flex justify-between border-t border-slate-700">
+                <button onclick="GameEngine.resetStoredScores()" class="bg-red-700 hover:bg-red-600 text-white px-4 py-1.5 rounded-lg text-xs font-bold">Hapus Riwayat</button>
+                <button onclick="UI.closeModal('modal-history')" class="btn-esport bg-slate-700 text-white font-display font-bold px-6 py-2 rounded-xl">TUTUP</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ================= JAVASCRIPT CORE ENGINE & MEDIAPIPE HAND TRACKING ================= -->
+<script type="module">
+    import { HandLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
+    /**
+     * 1. SOUND ENGINE (WEB AUDIO API)
+     */
+    window.SoundFX = {
+        ctx: null,
+        volume: 0.8,
+
+        init() {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioCtx();
+            }
+            if (this.ctx.state === 'suspended') this.ctx.resume();
+        },
+
+        playTone(freq, type = 'sine', duration = 0.12, gainScale = 0.15) {
+            if (this.volume <= 0) return;
+            this.init();
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+            gain.gain.setValueAtTime(gainScale * this.volume, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + duration);
+        },
+
+        playPinch() { this.playTone(720, 'sine', 0.07, 0.12); },
+        playCorrect() {
+            this.playTone(523.25, 'triangle', 0.12, 0.2);
+            setTimeout(() => this.playTone(659.25, 'triangle', 0.12, 0.2), 90);
+            setTimeout(() => this.playTone(783.99, 'triangle', 0.22, 0.22), 180);
+        },
+        playWrong() {
+            this.playTone(190, 'sawtooth', 0.18, 0.18);
+            setTimeout(() => this.playTone(145, 'sawtooth', 0.24, 0.18), 140);
+        },
+        playTickWarn() { this.playTone(880, 'square', 0.06, 0.08); }
+    };
+
+    /**
+     * 2. HAND TRACKING ENGINE (MEDIAPIPE HAND LANDMARKER - DUAL HAND ZONE)
+     * - Mendeteksi maksimal 2 tangan secara bersamaan
+     * - Identifikasi tim berdasarkan zona X mirrored (Kiri < 0.49 = Team A, Kanan > 0.51 = Team B)
+     * - EMA Smoothing untuk mencegah kursor bergetar
+     * - Hysteresis & Debounce pada Pinch Gesture
+     */
+    window.HandTracker = {
+        handLandmarker: null,
+        video: document.getElementById('webcam-video'),
+        canvas: document.getElementById('hand-canvas'),
+        ctx: null,
+        isRunning: false,
+        mouseFallback: false,
+        pinchThreshold: 0.055,
+
+        // State kursor & gestur per tim
+        players: {
+            A: { active: false, x: 480, y: 540, smoothX: 480, smoothY: 540, isPinching: false, pinchLocked: false, lastPinchTime: 0, draggingEl: null },
+            B: { active: false, x: 1440, y: 540, smoothX: 1440, smoothY: 540, isPinching: false, pinchLocked: false, lastPinchTime: 0, draggingEl: null }
+        },
+
+        async init() {
+            this.ctx = this.canvas.getContext('2d');
+            this.setupMouseFallbackListeners();
+            try {
+                const vision = await FilesetResolver.forVisionTasks(
+                    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+                );
+                this.handLandmarker = await HandLandmarker.createFromOptions(vision, {
+                    baseOptions: {
+                        modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+                        delegate: "GPU"
+                    },
+                    runningMode: "VIDEO",
+                    numHands: 2,
+                    minHandDetectionConfidence: 0.55,
+                    minHandPresenceConfidence: 0.55,
+                    minTrackingConfidence: 0.55
+                });
+                await this.initWebcam();
+            } catch (err) {
+                console.warn("MediaPipe / Webcam fallback aktif:", err);
+                document.getElementById('ind-cam').innerHTML = '<i class="fas fa-video-slash text-amber-400"></i> Kamera: Mode Cadangan Mouse';
+                this.enableMouseFallback(true);
+            }
+            this.renderLoop();
+        },
+
+        async initWebcam() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" },
+                    audio: false
+                });
+                this.video.srcObject = stream;
+                this.video.onloadeddata = () => {
+                    this.isRunning = true;
+                    document.getElementById('ind-cam').innerHTML = '<i class="fas fa-video text-emerald-400"></i> Kamera: Aktif (2 Tangan)';
+                    document.getElementById('ind-cam').className = 'flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-emerald-950 border border-emerald-600/50 text-emerald-300 font-semibold';
+                };
+            } catch (e) {
+                document.getElementById('ind-cam').innerHTML = '<i class="fas fa-exclamation-triangle text-red-400"></i> Kamera Terblokir (Gunakan Mouse)';
+                this.enableMouseFallback(true);
+            }
+        },
+
+        toggleMouseFallback() {
+            this.enableMouseFallback(!this.mouseFallback);
+        },
+
+        enableMouseFallback(state) {
+            this.mouseFallback = state;
+            const btn = document.getElementById('btn-mouse-mode');
+            btn.innerHTML = state
+                ? '<i class="fas fa-computer-mouse mr-1 text-emerald-400"></i> Mode Mouse: ON'
+                : '<i class="fas fa-computer-mouse mr-1 text-orange-400"></i> Mode Mouse: OFF';
+        },
+
+        setupMouseFallbackListeners() {
+            const appFrame = document.getElementById('app-frame');
+            appFrame.addEventListener('mousemove', e => {
+                if (!this.mouseFallback) return;
+                const rect = appFrame.getBoundingClientRect();
+                const normX = (e.clientX - rect.left) / rect.width;
+                const normY = (e.clientY - rect.top) / rect.height;
+                const team = normX < 0.5 ? 'A' : 'B';
+                const other = team === 'A' ? 'B' : 'A';
+                this.players[team].active = true;
+                this.players[other].active = false;
+                this.updatePlayerCoordinates(team, normX * 1920, normY * 1080);
+            });
+
+            appFrame.addEventListener('mousedown', e => {
+                if (!this.mouseFallback) return;
+                const rect = appFrame.getBoundingClientRect();
+                const normX = (e.clientX - rect.left) / rect.width;
+                const team = normX < 0.5 ? 'A' : 'B';
+                this.handlePinchState(team, true);
+            });
+
+            appFrame.addEventListener('mouseup', e => {
+                if (!this.mouseFallback) return;
+                this.handlePinchState('A', false);
+                this.handlePinchState('B', false);
+            });
+        },
+
+        processVideoFrame() {
+            if (!this.isRunning || !this.handLandmarker || this.video.readyState < 2) return;
+            const nowMs = performance.now();
+            const results = this.handLandmarker.detectForVideo(this.video, nowMs);
+
+            let detectedA = false;
+            let detectedB = false;
+            let overlapWarning = false;
+
+            if (results && results.landmarks && results.landmarks.length > 0) {
+                const handCenters = [];
+
+                results.landmarks.forEach(landmarks => {
+                    // Landmark 8 = Ujung Telunjuk, Landmark 4 = Ujung Ibu Jari, Landmark 0 = Pergelangan
+                    const indexTip = landmarks[8];
+                    const thumbTip = landmarks[4];
+                    const wrist = landmarks[0];
+                    const middleMcp = landmarks[9];
+
+                    // Koordinat dicerminkan (1 - x) agar sesuai tampilan cermin proyektor
+                    const mirroredX = 1 - indexTip.x;
+                    const mirroredY = indexTip.y;
+
+                    handCenters.push({ x: mirroredX, y: mirroredY });
+
+                    // Identifikasi Tim berdasarkan Zona Layar (Bukan label tangan kiri/kanan!)
+                    let team = null;
+                    if (mirroredX <= 0.485) team = 'A';
+                    else if (mirroredX >= 0.515) team = 'B';
+                    else {
+                        overlapWarning = true;
+                        return;
+                    }
+
+                    // Cek jika sudah ada tangan lain di zona yang sama
+                    if ((team === 'A' && detectedA) || (team === 'B' && detectedB)) {
+                        overlapWarning = true;
+                        return;
+                    }
+
+                    if (team === 'A') detectedA = true;
+                    if (team === 'B') detectedB = true;
+
+                    // Normalisasi jarak pinch terhadap ukuran telapak tangan (wrist ke middleMcp)
+                    const handScale = Math.hypot(wrist.x - middleMcp.x, wrist.y - middleMcp.y) || 0.15;
+                    const rawDist = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y);
+                    const normPinchDist = rawDist / handScale;
+
+                    // Hysteresis untuk mencegah klik berulang saat jari bergetar di ambang batas
+                    const pinchEnter = this.pinchThreshold * 4.2;
+                    const pinchExit = pinchEnter * 1.35;
+                    const currentlyPinching = this.players[team].isPinching
+                        ? normPinchDist < pinchExit
+                        : normPinchDist < pinchEnter;
+
+                    this.updatePlayerCoordinates(team, mirroredX * 1920, mirroredY * 1080);
+                    this.handlePinchState(team, currentlyPinching);
+                });
+
+                // Validasi jika dua tangan terlalu berdekatan / bertumpuk
+                if (handCenters.length === 2) {
+                    const distHands = Math.hypot(handCenters[0].x - handCenters[1].x, handCenters[0].y - handCenters[1].y);
+                    if (distHands < 0.08) overlapWarning = true;
+                }
+            }
+
+            if (!this.mouseFallback) {
+                this.players.A.active = detectedA;
+                this.players.B.active = detectedB;
+                if (!detectedA) this.handlePinchState('A', false);
+                if (!detectedB) this.handlePinchState('B', false);
+            }
+
+            this.updateTelemetryIndicators(detectedA, detectedB, overlapWarning);
+        },
+
+        updatePlayerCoordinates(team, targetX, targetY) {
+            const p = this.players[team];
+            // Exponential Moving Average (EMA) Smoothing agar kursor stabil di proyektor
+            const alpha = 0.42;
+            p.smoothX = p.smoothX + alpha * (targetX - p.smoothX);
+            p.smoothY = p.smoothY + alpha * (targetY - p.smoothY);
+            p.x = p.smoothX;
+            p.y = p.smoothY;
+
+            // Jika sedang menarik objek (drag) di Babak 2 atau Babak 3
+            if (p.isPinching && p.draggingEl) {
+                ChallengeController.onDragMove(team, p.x, p.y, p.draggingEl);
+            }
+        },
+
+        handlePinchState(team, isPinching) {
+            const p = this.players[team];
+            const now = performance.now();
+
+            // Transisi dari Lepas -> Pinch (Pinch Start)
+            if (isPinching && !p.isPinching) {
+                if (now - p.lastPinchTime > 260) { // Debounce 260ms
+                    p.isPinching = true;
+                    p.lastPinchTime = now;
+                    SoundFX.playPinch();
+                    this.triggerVirtualClickOrGrab(team, p.x, p.y);
+                }
+            }
+            // Transisi dari Pinch -> Lepas (Pinch Release)
+            else if (!isPinching && p.isPinching) {
+                p.isPinching = false;
+                if (p.draggingEl) {
+                    ChallengeController.onDragRelease(team, p.x, p.y, p.draggingEl);
+                    p.draggingEl = null;
+                }
+            }
+        },
+
+        triggerVirtualClickOrGrab(team, virtX, virtY) {
+            const appRect = document.getElementById('app-frame').getBoundingClientRect();
+            const screenX = appRect.left + (virtX / 1920) * appRect.width;
+            const screenY = appRect.top + (virtY / 1080) * appRect.height;
+
+            // Cari elemen interaktif di bawah kursor virtual
+            const el = document.elementFromPoint(screenX, screenY);
+            if (!el) return;
+
+            // 1. Cek apakah elemen adalah objek yang bisa ditarik (Babak 2 / Babak 3)
+            const draggable = el.closest('[data-draggable="true"]');
+            if (draggable && draggable.dataset.team === team) {
+                this.players[team].draggingEl = draggable;
+                ChallengeController.onDragStart(team, virtX, virtY, draggable);
+                return;
+            }
+
+            // 2. Cek apakah elemen adalah tombol pilihan / kalibrasi
+            const interactive = el.closest('[data-interactive="true"]');
+            if (interactive) {
+                // Validasi zona tim jika tombol memiliki atribut data-team
+                if (interactive.dataset.team && interactive.dataset.team !== team) return;
+                interactive.click();
+            }
+        },
+
+        updateTelemetryIndicators(detA, detB, warn) {
+            const indA = document.getElementById('ind-hand-a');
+            const indB = document.getElementById('ind-hand-b');
+            const warnBanner = document.getElementById('zone-warning-banner');
+
+            indA.innerHTML = detA
+                ? `<i class="fas fa-check-circle text-emerald-400"></i> Team A: Aktif ${this.players.A.isPinching ? '(PINCH)' : ''}`
+                : `<i class="fas fa-hand-point-up"></i> Team A: Siaga`;
+
+            indB.innerHTML = detB
+                ? `<i class="fas fa-check-circle text-emerald-400"></i> Team B: Aktif ${this.players.B.isPinching ? '(PINCH)' : ''}`
+                : `<i class="fas fa-hand-point-up"></i> Team B: Siaga`;
+
+            if (document.getElementById('screen-calibration').classList.contains('active')) {
+                document.getElementById('cal-det-a').textContent = detA ? 'Tangan Terdeteksi di Zona Kiri!' : 'Arahkan tangan ke sisi kiri kamera...';
+                document.getElementById('cal-det-b').textContent = detB ? 'Tangan Terdeteksi di Zona Kanan!' : 'Arahkan tangan ke sisi kanan kamera...';
+            }
+
+            if (warn) warnBanner.classList.remove('hidden');
+            else warnBanner.classList.add('hidden');
+        },
+
+        renderLoop() {
+            this.processVideoFrame();
+            this.ctx.clearRect(0, 0, 1920, 1080);
+
+            // Gambar garis kabel sementara jika pemain sedang menarik kabel di Babak 3
+            ChallengeController.renderActiveWires(this.ctx);
+
+            // Render Kursor Virtual Team A (Biru) & Team B (Merah)
+            ['A', 'B'].forEach(team => {
+                const p = this.players[team];
+                if (!p.active) return;
+
+                const colorMain = team === 'A' ? '#38bdf8' : '#f87171';
+                const colorFill = team === 'A' ? 'rgba(2, 132, 199, 0.35)' : 'rgba(220, 38, 38, 0.35)';
+                const radius = p.isPinching ? 20 : 28;
+
+                this.ctx.save();
+                // Lingkaran Luar Glow
+                this.ctx.beginPath();
+                this.ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+                this.ctx.fillStyle = colorFill;
+                this.ctx.fill();
+                this.ctx.lineWidth = p.isPinching ? 6 : 4;
+                this.ctx.strokeStyle = colorMain;
+                this.ctx.stroke();
+
+                // Titik Presisi Tengah
+                this.ctx.beginPath();
+                this.ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
+                this.ctx.fillStyle = '#ffffff';
+                this.ctx.fill();
+
+                // Badge Label Tim di atas kursor
+                this.ctx.font = 'bold 18px Rajdhani, sans-serif';
+                this.ctx.fillStyle = colorMain;
+                this.ctx.textAlign = 'center';
+                this.ctx.fillText(p.isPinching ? `TIM ${team} [PINCH]` : `TIM ${team}`, p.x, p.y - radius - 10);
+                this.ctx.restore();
+            });
+
+            requestAnimationFrame(() => this.renderLoop());
+        }
+    };
+
+    /**
+     * 3. BANK DATA 25 TANTANGAN (5 BABAK × 5 TANTANGAN)
+     */
+    const ChallengeBank = [
+        // ================= BABAK 1: COMPONENT HUNTER (5 Tantangan • 10 Poin) =================
+        {
+            round: 1, roundName: 'COMPONENT HUNTER', points: 10, type: 'mcq',
+            title: 'Identifikasi Komponen #1: Kumparan Berputar Penghasil Torsi',
+            prompt: 'Perhatikan ilustrasi bagian inti motor starter berikut. Apa nama komponen yang berfungsi mengubah energi listrik menjadi momen puntir (gerak putar)?',
+            svg: `<svg viewBox="0 0 220 120" class="w-48 h-28 mx-auto"><rect x="15" y="54" width="190" height="12" fill="#94a3b8"/><rect x="55" y="26" width="85" height="68" rx="6" fill="#ea580c" stroke="#fed7aa" stroke-width="2"/><line x1="72" y1="26" x2="72" y2="94" stroke="#7c2d12" stroke-width="3"/><line x1="90" y1="26" x2="90" y2="94" stroke="#7c2d12" stroke-width="3"/><line x1="108" y1="26" x2="108" y2="94" stroke="#7c2d12" stroke-width="3"/><line x1="126" y1="26" x2="126" y2="94" stroke="#7c2d12" stroke-width="3"/><rect x="150" y="34" width="28" height="52" rx="3" fill="#eab308"/></svg>`,
+            options: ['Armature', 'Field Coil', 'Drive Lever', 'Overrunning Clutch'],
+            correct: 0,
+            explanation: 'Armature adalah kumparan berputar pada poros motor starter yang menghasilkan momen puntir akibat interaksi dengan medan magnet dari field coil.'
+        },
+        {
+            round: 1, roundName: 'COMPONENT HUNTER', points: 10, type: 'mcq',
+            title: 'Identifikasi Komponen #2: Saklar Magnetik Utama',
+            prompt: 'Komponen di bagian atas motor starter ini memiliki Pull-in Coil dan Hold-in Coil untuk mendorong pinion gear serta menghubungkan terminal 30 ke C. Namanya adalah...',
+            svg: `<svg viewBox="0 0 220 120" class="w-48 h-28 mx-auto"><rect x="40" y="25" width="115" height="65" rx="10" fill="#475569" stroke="#cbd5e1" stroke-width="2.5"/><rect x="155" y="34" width="28" height="48" rx="4" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/><circle cx="170" cy="46" r="5" fill="#ef4444"/><circle cx="170" cy="68" r="5" fill="#f59e0b"/></svg>`,
+            options: ['Brush Holder', 'Magnetic Switch (Solenoid)', 'Commutator End Frame', 'Yoke Housing'],
+            correct: 1,
+            explanation: 'Magnetic switch (solenoid) bekerja secara elektromagnetik untuk menggerakkan tuas pinion gear dan menjadi saklar arus besar antara terminal 30 dan C.'
+        },
+        {
+            round: 1, roundName: 'COMPONENT HUNTER', points: 10, type: 'mcq',
+            title: 'Identifikasi Komponen #3: Penghantar Arus ke Rotor',
+            prompt: 'Komponen berbahan karbon-tembaga yang ditekan pegas ini berfungsi meneruskan arus listrik dari field coil menuju komutator yang sedang berputar, yaitu...',
+            svg: `<svg viewBox="0 0 220 120" class="w-48 h-28 mx-auto"><circle cx="110" cy="60" r="28" fill="#eab308" stroke="#fef08a" stroke-width="2"/><rect x="98" y="14" width="24" height="18" rx="2" fill="#334155" stroke="#38bdf8" stroke-width="2"/><rect x="98" y="88" width="24" height="18" rx="2" fill="#334155" stroke="#38bdf8" stroke-width="2"/></svg>`,
+            options: ['Pinion Gear', 'Plunger', 'Brush (Sikat)', 'Pole Core'],
+            correct: 2,
+            explanation: 'Brush (sikat) berfungsi menghantarkan arus listrik dari kumparan medan (field coil) ke segmen komutator pada armature yang berputar.'
+        },
+        {
+            round: 1, roundName: 'COMPONENT HUNTER', points: 10, type: 'mcq',
+            title: 'Identifikasi Komponen #4: Segmen Tembaga pada Poros Armature',
+            prompt: 'Susunan lempengan tembaga berisolasi mika di ujung poros armature yang bersentuhan langsung dengan sikat (brush) disebut...',
+            svg: `<svg viewBox="0 0 220 120" class="w-48 h-28 mx-auto"><rect x="30" y="52" width="160" height="16" fill="#94a3b8"/><rect x="82" y="30" width="56" height="60" rx="4" fill="#f59e0b" stroke="#fef3c7" stroke-width="2"/><line x1="82" y1="45" x2="138" y2="45" stroke="#78350f" stroke-width="2.5"/><line x1="82" y1="60" x2="138" y2="60" stroke="#78350f" stroke-width="2.5"/><line x1="82" y1="75" x2="138" y2="75" stroke="#78350f" stroke-width="2.5"/></svg>`,
+            options: ['Komutator', 'Ring Gear', 'Return Spring', 'Drive Housing'],
+            correct: 0,
+            explanation: 'Komutator berfungsi membalik arah arus pada kumparan armature setiap setengah putaran agar torsi putaran motor starter tetap searah.'
+        },
+        {
+            round: 1, roundName: 'COMPONENT HUNTER', points: 10, type: 'mcq',
+            title: 'Identifikasi Komponen #5: Roda Gigi Penggerak Flywheel',
+            prompt: 'Roda gigi kecil di ujung poros starter yang bergerak maju untuk berkaitan langsung dengan ring gear flywheel mesin disebut...',
+            svg: `<svg viewBox="0 0 220 120" class="w-48 h-28 mx-auto"><rect x="40" y="52" width="140" height="16" fill="#64748b"/><rect x="75" y="32" width="55" height="56" rx="4" fill="#e2e8f0" stroke="#334155" stroke-width="2.5"/><line x1="86" y1="32" x2="86" y2="88" stroke="#1e293b" stroke-width="3"/><line x1="98" y1="32" x2="98" y2="88" stroke="#1e293b" stroke-width="3"/><line x1="110" y1="32" x2="110" y2="88" stroke="#1e293b" stroke-width="3"/><line x1="122" y1="32" x2="122" y2="88" stroke="#1e293b" stroke-width="3"/></svg>`,
+            options: ['Pinion Gear', 'Planetary Gear', 'Camshaft Gear', 'Differential Gear'],
+            correct: 0,
+            explanation: 'Pinion gear berkaitan dengan ring gear pada flywheel untuk meneruskan putaran motor starter memutar poros engkol mesin.'
+        },
+
+        // ================= BABAK 2: MECHANIC ASSEMBLY (5 Tantangan • 20 Poin) =================
+        {
+            round: 2, roundName: 'MECHANIC ASSEMBLY', points: 20, type: 'assembly',
+            title: 'Perakitan #1: Posisi Pinion Gear & Overrunning Clutch',
+            prompt: 'Tarik (Pinch & Geser) unit Pinion Gear & Overrunning Clutch ke posisi pemasangan yang benar pada poros depan motor starter!',
+            partName: 'Pinion Gear & Clutch',
+            targetSlot: 'slot_front',
+            explanation: 'Pinion gear dan overrunning clutch dipasang di bagian poros depan (drive end) agar dapat didorong maju menuju ring gear flywheel.'
+        },
+        {
+            round: 2, roundName: 'MECHANIC ASSEMBLY', points: 20, type: 'assembly',
+            title: 'Perakitan #2: Pemasangan Drive Lever (Tuas Penggerak)',
+            prompt: 'Tarik Drive Lever ke titik tumpu di antara plunger solenoid dan overrunning clutch!',
+            partName: 'Drive Lever (Tuas)',
+            targetSlot: 'slot_lever',
+            explanation: 'Drive lever menghubungkan gerakan tarik plunger solenoid menjadi dorongan maju pada pinion gear melalui titik tumpu (pivot).'
+        },
+        {
+            round: 2, roundName: 'MECHANIC ASSEMBLY', points: 20, type: 'assembly',
+            title: 'Perakitan #3: Pemasangan Armature ke Dalam Field Coil',
+            prompt: 'Tarik Armature Assembly ke bagian tengah rumah kumparan medan (Yoke & Field Coil)!',
+            partName: 'Armature Assembly',
+            targetSlot: 'slot_center',
+            explanation: 'Armature ditempatkan tepat di rongga tengah pole core / field coil dengan celah udara presisi agar berputar bebas tanpa gesekan.'
+        },
+        {
+            round: 2, roundName: 'MECHANIC ASSEMBLY', points: 20, type: 'assembly',
+            title: 'Perakitan #4: Pemasangan Brush Holder & Brush',
+            prompt: 'Tarik Brush Holder ke ujung komutator di bagian belakang motor starter!',
+            partName: 'Brush Holder & Brush',
+            targetSlot: 'slot_rear',
+            explanation: 'Brush holder dipasang pada commutator end frame sehingga sikat arang menekan tepat di permukaan komutator.'
+        },
+        {
+            round: 2, roundName: 'MECHANIC ASSEMBLY', points: 20, type: 'assembly',
+            title: 'Perakitan #5: Pemasangan Magnetic Switch (Solenoid)',
+            prompt: 'Tarik unit Magnetic Switch (Solenoid) ke dudukan bagian atas drive end frame!',
+            partName: 'Magnetic Switch',
+            targetSlot: 'slot_top',
+            explanation: 'Solenoid dipasang di bagian atas drive housing sehingga kait ujung plunger langsung terhubung dengan ujung atas drive lever.'
+        },
+
+        // ================= BABAK 3: ELECTRIC CIRCUIT (5 Tantangan • 30 Poin) =================
+        {
+            round: 3, roundName: 'ELECTRIC CIRCUIT', points: 30, type: 'circuit',
+            title: 'Rangkaian #1: Jalur Utama Baterai ke Terminal 30 Solenoid',
+            prompt: 'Hubungkan kabel utama berpenampang besar dari Terminal (+) Baterai menuju Terminal 30 Solenoid dengan Pinch & Drag!',
+            fromLabel: 'Baterai (+)', toLabel: 'Terminal 30',
+            explanation: 'Terminal 30 selalu terhubung langsung dengan kutub positif (+) baterai melalui kabel utama tebal untuk menyuplai arus besar motor starter.'
+        },
+        {
+            round: 3, roundName: 'ELECTRIC CIRCUIT', points: 30, type: 'circuit',
+            title: 'Rangkaian #2: Rangkaian Kontrol Kunci Kontak (ST) ke Relay',
+            prompt: 'Hubungkan kabel dari Terminal ST Kunci Kontak menuju Kumparan (Coil) Starter Relay!',
+            fromLabel: 'Kunci Kontak (ST)', toLabel: 'Coil Relay Starter',
+            explanation: 'Saat kunci kontak diputar ke posisi START, terminal ST mengalirkan arus kontrol kecil untuk mengaktifkan elektromagnet pada relay starter.'
+        },
+        {
+            round: 3, roundName: 'ELECTRIC CIRCUIT', points: 30, type: 'circuit',
+            title: 'Rangkaian #3: Output Relay Starter menuju Terminal 50',
+            prompt: 'Hubungkan saklar output Relay Starter menuju Terminal 50 pada Magnetic Switch (Solenoid)!',
+            fromLabel: 'Output Relay', toLabel: 'Terminal 50 Solenoid',
+            explanation: 'Relay starter mengalirkan arus yang lebih stabil dari baterai menuju terminal 50 solenoid untuk mengaktifkan Pull-in Coil dan Hold-in Coil.'
+        },
+        {
+            round: 3, roundName: 'ELECTRIC CIRCUIT', points: 30, type: 'circuit',
+            title: 'Rangkaian #4: Penghubung Terminal C ke Field Coil Motor',
+            prompt: 'Hubungkan kabel penghantar dari Terminal C Solenoid menuju Kumparan Medan (Field Coil) motor starter!',
+            fromLabel: 'Terminal C Solenoid', toLabel: 'Field Coil Motor',
+            explanation: 'Ketika contact plate menghubungkan terminal 30 dan C, arus besar mengalir dari terminal C ke field coil dan armature secara seri.'
+        },
+        {
+            round: 3, roundName: 'ELECTRIC CIRCUIT', points: 30, type: 'circuit',
+            title: 'Rangkaian #5: Jalur Massa (Ground) Bodi Motor Starter',
+            prompt: 'Lengkapi sirkuit tertutup dengan menghubungkan Bodi / Brush (-) Motor Starter ke Massa (Ground) Rangka!',
+            fromLabel: 'Brush (-) Starter', toLabel: 'Massa / Ground (-)',
+            explanation: 'Arus listrik dari armature mengalir keluar melalui brush negatif menuju massa bodi kendaraan kembali ke terminal negatif (-) baterai.'
+        },
+
+        // ================= BABAK 4: TROUBLESHOOTING (5 Tantangan • 30 Poin) =================
+        {
+            round: 4, roundName: 'TROUBLESHOOTING', points: 30, type: 'mcq',
+            title: 'Kasus #1: Starter Tidak Berputar Sama Sekali & Tidak Ada Bunyi',
+            prompt: 'Gejala: Kunci kontak diputar ke START, lampu indikator menyala terang, namun tidak terdengar bunyi klik maupun putaran starter. Tegangan Terminal 50 = 0V. Penyebab paling tepat adalah...',
+            svg: `<svg viewBox="0 0 220 110" class="w-44 h-24 mx-auto"><rect x="20" y="25" width="180" height="60" rx="10" fill="#1e293b" stroke="#ef4444" stroke-width="2"/><text x="110" y="52" fill="#f87171" font-family="Rajdhani" font-weight="bold" font-size="16" text-anchor="middle">TERMINAL 50 = 0 VOLT</text><text x="110" y="72" fill="#94a3b8" font-size="11" text-anchor="middle">Tidak ada bunyi klik solenoid</text></svg>`,
+            options: [
+                'Rangkaian kontrol (Fuse ST, Kunci Kontak ST, atau Relay Starter) terputus',
+                'Overrunning clutch mengalami selip satu arah',
+                'Gigi ring gear flywheel sudah aus sebagian',
+                'Komutator sedikit kotor oleh debu karbon'
+            ],
+            correct: 0,
+            explanation: 'Tegangan 0V pada terminal 50 saat posisi START membuktikan arus kontrol tidak sampai ke solenoid akibat sekring ST putus, kunci kontak rusak, atau relay starter mati.'
+        },
+        {
+            round: 4, roundName: 'TROUBLESHOOTING', points: 30, type: 'mcq',
+            title: 'Kasus #2: Terdengar Bunyi "KLIK" Keras, Motor Tidak Berputar',
+            prompt: 'Gejala: Saat distarter terdengar bunyi "KLIK" dari solenoid, Terminal 30 = 12,4V dan Terminal 50 = 11,9V, tetapi Terminal C = 0V. Kerusakan terjadi pada...',
+            svg: `<svg viewBox="0 0 220 110" class="w-44 h-24 mx-auto"><rect x="20" y="25" width="180" height="60" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/><text x="110" y="52" fill="#fbbf24" font-family="Rajdhani" font-weight="bold" font-size="16" text-anchor="middle">SOLENOID "KLIK" • TERM C = 0V</text><text x="110" y="72" fill="#94a3b8" font-size="11" text-anchor="middle">Term 30 = 12,4V | Term 50 = 11,9V</text></svg>`,
+            options: [
+                'Contact plate solenoid kotor/terbakar atau brush habis',
+                'Kabel massa baterai ke bodi terlepas',
+                'Sekring utama 40A pada kunci kontak putus',
+                'Tegangan baterai terlalu tinggi (overcharge)'
+            ],
+            correct: 0,
+            explanation: 'Bunyi klik menandakan plunger solenoid bergerak, namun tegangan 0V di terminal C menunjukkan contact plate di dalam solenoid tidak menghantarkan arus atau sirkuit brush terbuka.'
+        },
+        {
+            round: 4, roundName: 'TROUBLESHOOTING', points: 30, type: 'mcq',
+            title: 'Kasus #3: Motor Starter Berputar Sangat Lambat & Berat',
+            prompt: 'Gejala: Motor starter berputar lemah saat cranking. Pengukuran tegangan baterai saat tanpa beban 11,8V, namun turun drastis menjadi 7,4V saat distarter. Langkah perbaikan utama adalah...',
+            svg: `<svg viewBox="0 0 220 110" class="w-44 h-24 mx-auto"><rect x="20" y="25" width="180" height="60" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/><text x="110" y="52" fill="#38bdf8" font-family="Rajdhani" font-weight="bold" font-size="16" text-anchor="middle">CRANKING VOLTAGE: 7,4 VOLT</text><text x="110" y="72" fill="#94a3b8" font-size="11" text-anchor="middle">Batas minimal normal: ≥ 9,6 Volt</text></svg>`,
+            options: [
+                'Lakukan pengisian ulang (charging) / ganti baterai & bersihkan klem terminal baterai',
+                'Ganti pinion gear dengan jumlah gigi lebih sedikit',
+                'Ganti kunci kontak dengan tipe racing',
+                'Lumasi permukaan komutator dengan gemuk tebal'
+            ],
+            correct: 0,
+            explanation: 'Tegangan baterai yang drop di bawah 9,6V saat beban starter (cranking) menandakan kapasitas baterai sudah lemah/soak atau resistansi tinggi pada klem terminal.'
+        },
+        {
+            round: 4, roundName: 'TROUBLESHOOTING', points: 30, type: 'mcq',
+            title: 'Kasus #4: Motor Starter Berputar Kencang, Mesin Tidak Ikut Berputar',
+            prompt: 'Gejala: Terdengar suara putaran motor starter mendengung cepat ("ngiiing"), pinion gear bergerak maju, tetapi poros engkol mesin diam. Penyebabnya adalah...',
+            svg: `<svg viewBox="0 0 220 110" class="w-44 h-24 mx-auto"><rect x="20" y="25" width="180" height="60" rx="10" fill="#1e293b" stroke="#a855f7" stroke-width="2"/><text x="110" y="52" fill="#c084fc" font-family="Rajdhani" font-weight="bold" font-size="16" text-anchor="middle">MOTOR BERPUTAR • MESIN DIAM</text><text x="110" y="72" fill="#94a3b8" font-size="11" text-anchor="middle">Arus kerja rendah (tanpa beban)</text></svg>`,
+            options: [
+                'Overrunning clutch (kopling satu arah) selip atau gigi ring gear rontok',
+                'Hold-in coil di dalam solenoid putus',
+                'Relay starter macet pada posisi terbuka',
+                'Kabel terminal 30 putus di tengah jalan'
+            ],
+            correct: 0,
+            explanation: 'Overrunning clutch yang selip membuat poros armature berputar bebas tanpa mampu memutar pinion gear saat mendapat beban kompresi mesin.'
+        },
+        {
+            round: 4, roundName: 'TROUBLESHOOTING', points: 30, type: 'mcq',
+            title: 'Kasus #5: Starter Tetap Berputar Setelah Kunci Kontak Dilepas',
+            prompt: 'Gejala: Mesin sudah hidup dan kunci dikembalikan ke posisi ON, namun motor starter terus berputar mengikuti mesin. Tindakan darurat & penyebab utamanya adalah...',
+            svg: `<svg viewBox="0 0 220 110" class="w-44 h-24 mx-auto"><rect x="20" y="25" width="180" height="60" rx="10" fill="#1e293b" stroke="#ef4444" stroke-width="2"/><text x="110" y="52" fill="#ef4444" font-family="Rajdhani" font-weight="bold" font-size="16" text-anchor="middle">STARTER RUN-ON (TERUS BERPUTAR)</text><text x="110" y="72" fill="#94a3b8" font-size="11" text-anchor="middle">Kunci posisi ON • Term C tetap 12V</text></svg>`,
+            options: [
+                'Segera lepas terminal (-) baterai; contact plate solenoid lengket atau return spring patah',
+                'Injak pedal gas penuh agar pinion gear terlempar keluar',
+                'Cabut sekring lampu kepala agar arus berkurang',
+                'Biarkan mesin menyala selama 15 menit hingga dingin'
+            ],
+            correct: 0,
+            explanation: 'Contact plate yang meleleh menyatu membuat terminal 30 dan C tetap terhubung. Lepas kabel negatif baterai segera untuk mencegah motor starter terbakar.'
+        },
+
+        // ================= BABAK 5: FINAL BATTLE - HOTS (5 Tantangan • 50 Poin) =================
+        {
+            round: 5, roundName: 'FINAL BATTLE (HOTS)', points: 50, type: 'mcq',
+            title: 'HOTS #1: Analisis Fenomena Bunyi "Klak-Klak-Klak" Beruntun',
+            prompt: 'Saat kunci kontak ditahan di posisi START, solenoid berbunyi "klak-klak-klak" berulang cepat dan lampu dashboard berkedip redup. Analisis rangkaian yang paling tepat adalah...',
+            svg: `<svg viewBox="0 0 220 100" class="w-44 h-20 mx-auto"><rect x="15" y="20" width="190" height="60" rx="8" fill="#0f172a" stroke="#f97316" stroke-width="2"/><text x="110" y="48" fill="#fb923c" font-family="Rajdhani" font-weight="bold" font-size="15" text-anchor="middle">CHATTING / KLAK-KLAK BERULANG</text><text x="110" y="66" fill="#cbd5e1" font-size="10" text-anchor="middle">Analisis interaksi Pull-in & Hold-in Coil</text></svg>`,
+            options: [
+                'Hold-in coil putus atau baterai lemah; saat terminal 30-C terhubung arus pull-in hilang sehingga plunger lepas & berulang',
+                'Field coil mengalami hubungan singkat dengan rumah yoke sehingga arus menjadi nol',
+                'Overrunning clutch mengunci dua arah sehingga flywheel memutar balik armature',
+                'Kabel terminal C terhubung langsung dengan massa bodi kendaraan'
+            ],
+            correct: 0,
+            explanation: 'Begitu contact plate menutup, arus pada Pull-in coil berhenti. Jika Hold-in coil putus (atau tegangan baterai drop drastis), gaya magnet hilang, plunger kembali, lalu tertarik lagi berulang-ulang.'
+        },
+        {
+            round: 5, roundName: 'FINAL BATTLE (HOTS)', points: 50, type: 'mcq',
+            title: 'HOTS #2: Interpretasi Voltage Drop Rangkaian Utama',
+            prompt: 'Hasil pengukuran saat cranking: Tegangan (+) Baterai = 12,1V, sedangkan Terminal 30 Solenoid = 9,2V. Selisih tegangan sebesar 2,9V tersebut menunjukkan adanya...',
+            svg: `<svg viewBox="0 0 220 100" class="w-44 h-20 mx-auto"><rect x="15" y="20" width="190" height="60" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><text x="110" y="48" fill="#38bdf8" font-family="Rajdhani" font-weight="bold" font-size="15" text-anchor="middle">V-BAT: 12,1V  vs  V-TERM 30: 9,2V</text><text x="110" y="66" fill="#cbd5e1" font-size="10" text-anchor="middle">Batas maksimal voltage drop kabel: 0,5V</text></svg>`,
+            options: [
+                'Resistansi tinggi (korosi, baut kendor, atau serabut kabel putus) pada kabel utama dari baterai (+) ke terminal 30',
+                'Kumparan armature terputus sehingga tidak ada arus yang mengalir ke massa',
+                'Tegangan pengisian alternator terlalu besar saat mesin distarter',
+                'Relay starter bekerja normal sesuai standar pabrikan'
+            ],
+            correct: 0,
+            explanation: 'Rugi tegangan (voltage drop) pada kabel positif utama tidak boleh melebihi 0,5V. Selisih 2,9V membuktikan adanya hambatan tinggi pada kabel atau sambungan baterai ke terminal 30.'
+        },
+        {
+            round: 5, roundName: 'FINAL BATTLE (HOTS)', points: 50, type: 'mcq',
+            title: 'HOTS #3: Prosedur Pengujian Pull-In Coil (K3 Bengkel)',
+            prompt: 'Saat melakukan pengujian Pull-in Coil menggunakan baterai 12V di meja kerja bengkel, mengapa kabel penghubung dari Terminal C ke Field Coil wajib dilepas terlebih dahulu?',
+            svg: `<svg viewBox="0 0 220 100" class="w-44 h-20 mx-auto"><rect x="15" y="20" width="190" height="60" rx="8" fill="#0f172a" stroke="#eab308" stroke-width="2"/><text x="110" y="48" fill="#facc15" font-family="Rajdhani" font-weight="bold" font-size="15" text-anchor="middle">PULL-IN COIL BENCH TEST</text><text x="110" y="66" fill="#cbd5e1" font-size="10" text-anchor="middle">Baterai (+) → Term 50 | Baterai (-) → Term C & Bodi</text></svg>`,
+            options: [
+                'Mencegah motor starter berputar liar tanpa beban saat terminal 30-C terhubung dan memfokuskan aliran uji ke Pull-in Coil',
+                'Agar tegangan baterai naik menjadi 24 Volt saat pengujian',
+                'Supaya pinion gear tidak bergerak keluar dari rumah starter',
+                'Untuk menghindari korsleting pada kumparan hold-in coil'
+            ],
+            correct: 0,
+            explanation: 'Melepas kabel terminal C ke field coil memastikan motor starter tidak berputar mendadak di meja kerja sekaligus membentuk jalur massa langsung untuk menguji kemagnetan Pull-in coil.'
+        },
+        {
+            round: 5, roundName: 'FINAL BATTLE (HOTS)', points: 50, type: 'mcq',
+            title: 'HOTS #4: Analisis Pengujian Tanpa Beban (No-Load Test)',
+            prompt: 'Pada No-Load Test motor starter 12V, amperemeter menunjukkan arus 135 Ampere (spesifikasi maks. 90A) dan putaran poros lambat. Diagnosis paling akurat adalah...',
+            svg: `<svg viewBox="0 0 220 100" class="w-44 h-20 mx-auto"><rect x="15" y="20" width="190" height="60" rx="8" fill="#0f172a" stroke="#ef4444" stroke-width="2"/><text x="110" y="48" fill="#f87171" font-family="Rajdhani" font-weight="bold" font-size="15" text-anchor="middle">NO-LOAD CURRENT: 135A (OVER)</text><text x="110" y="66" fill="#cbd5e1" font-size="10" text-anchor="middle">Spesifikasi Maksimal: 90 Ampere</text></svg>`,
+            options: [
+                'Bearing macet, armature bergesekan dengan pole core, atau terjadi hubungan singkat (short) pada lilitan armature',
+                'Panjang brush sudah di bawah batas minimum sehingga kontak renggang',
+                'Kabel massa pengujian terlalu kecil penampangnya',
+                'Pegas pengembali solenoid terlalu keras'
+            ],
+            correct: 0,
+            explanation: 'Arus melebihi spesifikasi disertai putaran lambat pada pengujian tanpa beban menunjukkan hambatan mekanis besar atau hubung singkat (short circuit) di dalam motor.'
+        },
+        {
+            round: 5, roundName: 'FINAL BATTLE (HOTS)', points: 50, type: 'mcq',
+            title: 'HOTS #5: Sistem Pengaman Starter (Neutral Start Switch)',
+            prompt: 'Pada kendaraan bertransmisi otomatis (A/T), mobil tidak bisa distarter saat tuas transmisi berada di posisi D atau R meskipun baterai dan motor starter normal. Rangkaian yang bekerja memutus arus adalah...',
+            svg: `<svg viewBox="0 0 220 100" class="w-44 h-20 mx-auto"><rect x="15" y="20" width="190" height="60" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="2"/><text x="110" y="48" fill="#34d399" font-family="Rajdhani" font-weight="bold" font-size="15" text-anchor="middle">SAFETY INTERLOCK SYSTEM</text><text x="110" y="66" fill="#cbd5e1" font-size="10" text-anchor="middle">Tuas Posisi D / R → Starter Terkunci</text></svg>`,
+            options: [
+                'Park/Neutral Position (PNP) Switch memutus jalur arus kontrol dari kunci kontak ST menuju relay starter',
+                'Overrunning clutch otomatis mengunci roda gigi flywheel',
+                'Pull-in coil membalik arah putaran motor starter',
+                'Fusible link memutus arus terminal 30 secara permanen'
+            ],
+            correct: 0,
+            explanation: 'Park/Neutral Position (PNP) Switch adalah saklar pengaman pada rangkaian kontrol starter yang hanya menutup sirkuit saat tuas transmisi berada di posisi P atau N.'
+        }
+    ];
+
+    /**
+     * 4. PENGATURAN & KALIBRASI
+     */
+    window.Settings = {
+        teamAName: 'TEAM A (BLUE)',
+        teamBName: 'TEAM B (RED)',
+
+        updatePinch(val) {
+            HandTracker.pinchThreshold = parseFloat(val);
+            document.getElementById('cfg-pinch-val').textContent = val;
+        },
+
+        updateVolume(val) {
+            SoundFX.volume = parseInt(val, 10) / 100;
+            document.getElementById('cfg-vol-val').textContent = `${val}%`;
+        },
+
+        saveAndClose() {
+            const nameA = document.getElementById('cfg-name-a').value.trim() || 'TEAM A (BLUE)';
+            const nameB = document.getElementById('cfg-name-b').value.trim() || 'TEAM B (RED)';
+            this.teamAName = nameA;
+            this.teamBName = nameB;
+
+            document.getElementById('home-team-a-name').textContent = nameA;
+            document.getElementById('home-team-b-name').textContent = nameB;
+            document.getElementById('cal-name-a').textContent = nameA;
+            document.getElementById('cal-name-b').textContent = nameB;
+            document.getElementById('hud-name-a').textContent = nameA;
+            document.getElementById('hud-name-b').textContent = nameB;
+
+            UI.closeModal('modal-settings');
+            SoundFX.playCorrect();
+        }
+    };
+
+    window.Calibration = {
+        readyA: false,
+        readyB: false,
+
+        reset() {
+            this.readyA = false;
+            this.readyB = false;
+            ['A', 'B'].forEach(t => {
+                const target = document.getElementById(`cal-target-${t.toLowerCase()}`);
+                const status = document.getElementById(`cal-status-${t.toLowerCase()}`);
+                const icon = document.getElementById(`cal-icon-${t.toLowerCase()}`);
+                target.classList.remove('bg-emerald-600/40', 'border-emerald-400', 'border-solid');
+                target.classList.add('border-dashed');
+                status.textContent = 'PINCH DI SINI';
+                icon.className = `fas fa-hand-pinch text-4xl ${t === 'A' ? 'text-sky-300' : 'text-red-300'} mb-2`;
+            });
+        },
+
+        confirmReady(team) {
+            if (team === 'A' && !this.readyA) {
+                this.readyA = true;
+                SoundFX.playCorrect();
+                const el = document.getElementById('cal-target-a');
+                el.classList.remove('border-dashed');
+                el.classList.add('bg-emerald-600/40', 'border-emerald-400', 'border-solid');
+                document.getElementById('cal-status-a').textContent = 'TEAM A SIAP!';
+                document.getElementById('cal-icon-a').className = 'fas fa-check-circle text-4xl text-emerald-400 mb-2';
+            }
+            if (team === 'B' && !this.readyB) {
+                this.readyB = true;
+                SoundFX.playCorrect();
+                const el = document.getElementById('cal-target-b');
+                el.classList.remove('border-dashed');
+                el.classList.add('bg-emerald-600/40', 'border-emerald-400', 'border-solid');
+                document.getElementById('cal-status-b').textContent = 'TEAM B SIAP!';
+                document.getElementById('cal-icon-b').className = 'fas fa-check-circle text-4xl text-emerald-400 mb-2';
+            }
+
+            if (this.readyA && this.readyB) {
+                document.getElementById('cal-instruction-msg').innerHTML = '<span class="text-emerald-400 font-bold"><i class="fas fa-check-double mr-1"></i> KEDUA TIM SIAP! Memulai pertandingan...</span>';
+                setTimeout(() => GameEngine.startMatch(), 900);
+            }
+        }
+    };
+
+    /**
+     * 5. CONTROLLER TANTANGAN INTERAKTIF (MCQ, ASSEMBLY DRAG-DROP, CIRCUIT WIRING)
+     */
+    window.ChallengeController = {
+        currentData: null,
+        answeredA: false,
+        answeredB: false,
+        correctTimeA: null,
+        correctTimeB: null,
+        activeDragWires: { A: null, B: null },
+
+        render(challengeObj, indexInRound) {
+            this.currentData = challengeObj;
+            this.answeredA = false;
+            this.answeredB = false;
+            this.correctTimeA = null;
+            this.correctTimeB = null;
+            this.activeDragWires = { A: null, B: null };
+
+            document.getElementById('hud-round-badge').textContent = `BABAK ${challengeObj.round}: ${challengeObj.roundName} • TANTANGAN ${indexInRound + 1}/5`;
+            document.getElementById('hud-points-worth').textContent = `+${challengeObj.points} Poin`;
+            document.getElementById('hud-state-a').textContent = 'Status: Memilih...';
+            document.getElementById('hud-state-b').textContent = 'Status: Memilih...';
+            document.getElementById('arena-feedback-text').textContent = 'Gunakan telunjuk & lakukan PINCH pada area zona tim masing-masing!';
+
+            const stage = document.getElementById('arena-stage');
+
+            if (challengeObj.type === 'mcq') {
+                this.renderMCQ(stage, challengeObj);
+            } else if (challengeObj.type === 'assembly') {
+                this.renderAssembly(stage, challengeObj);
+            } else if (challengeObj.type === 'circuit') {
+                this.renderCircuit(stage, challengeObj);
+            }
+        },
+
+        // --- RENDER TIPE 1: PILIHAN GANDA KOMPETITIF (BABAK 1, 4, 5) ---
+        renderMCQ(stage, q) {
+            const letters = ['A', 'B', 'C', 'D'];
+            const renderTeamButtons = (team) => {
+                const borderCol = team === 'A' ? 'border-sky-500/50 hover:border-sky-400' : 'border-red-500/50 hover:border-red-400';
+                const badgeBg = team === 'A' ? 'bg-sky-600' : 'bg-red-600';
+                return q.options.map((opt, idx) => `
+                    <button id="mcq-${team}-${idx}" data-interactive="true" data-team="${team}"
+                        onclick="ChallengeController.submitMCQ('${team}', ${idx})"
+                        class="btn-esport w-full text-left bg-slate-800/95 border-2 ${borderCol} rounded-xl px-3.5 py-2.5 flex items-center gap-3 transition">
+                        <span class="w-7 h-7 rounded-lg ${badgeBg} text-white font-display font-bold flex-shrink-0 flex items-center justify-center text-sm">${letters[idx]}</span>
+                        <span class="text-xs lg:text-sm font-semibold text-white leading-snug">${opt}</span>
+                    </button>
+                `).join('');
+            };
+
+            stage.innerHTML = `
+                <div class="text-center max-w-4xl mx-auto">
+                    <h3 class="font-display font-bold text-xl lg:text-2xl text-orange-400">${q.title}</h3>
+                    <p class="text-xs lg:text-sm text-slate-200 mt-1 mb-2">${q.prompt}</p>
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl py-1.5 px-4 inline-block">${q.svg || ''}</div>
+                </div>
+
+                <div class="grid grid-cols-11 gap-4 items-center mt-2 flex-1">
+                    <!-- Panel Pilihan Team A -->
+                    <div class="col-span-5 bg-sky-950/30 border border-sky-500/30 rounded-2xl p-3 flex flex-col gap-2">
+                        <span class="text-[11px] font-extrabold text-sky-400 uppercase text-center">PILIHAN ${Settings.teamAName}</span>
+                        ${renderTeamButtons('A')}
+                    </div>
+
+                    <div class="col-span-1 text-center font-display font-extrabold text-2xl text-slate-600">VS</div>
+
+                    <!-- Panel Pilihan Team B -->
+                    <div class="col-span-5 bg-red-950/30 border border-red-500/30 rounded-2xl p-3 flex flex-col gap-2">
+                        <span class="text-[11px] font-extrabold text-red-400 uppercase text-center">PILIHAN ${Settings.teamBName}</span>
+                        ${renderTeamButtons('B')}
+                    </div>
+                </div>
+            `;
+        },
+
+        submitMCQ(team, chosenIdx) {
+            if (GameEngine.isPaused || GameEngine.roundLocked) return;
+            if (team === 'A' && this.answeredA) return;
+            if (team === 'B' && this.answeredB) return;
+
+            if (team === 'A') this.answeredA = true;
+            if (team === 'B') this.answeredB = true;
+
+            const isCorrect = chosenIdx === this.currentData.correct;
+            const btn = document.getElementById(`mcq-${team}-${chosenIdx}`);
+            if (btn) {
+                btn.classList.remove('bg-slate-800/95');
+                btn.classList.add(team === 'A' ? 'bg-sky-700' : 'bg-red-700', 'ring-2', 'ring-white');
+            }
+
+            document.getElementById(`hud-state-${team.toLowerCase()}`).textContent = 'Status: Terkunci 🔒';
+
+            if (isCorrect) {
+                if (team === 'A') this.correctTimeA = performance.now();
+                if (team === 'B') this.correctTimeB = performance.now();
+                GameEngine.recordTeamResult(team, true, this.currentData.points);
+            } else {
+                GameEngine.recordTeamResult(team, false, 0);
+            }
+
+            if (this.answeredA && this.answeredB) {
+                GameEngine.resolveChallengeEarly();
+            }
+        },
+
+        // --- RENDER TIPE 2: PERAKITAN KOMPONEN DRAG & DROP (BABAK 2) ---
+        renderAssembly(stage, q) {
+            const slots = [
+                { id: 'slot_top', label: '1. Dudukan Atas (Solenoid)' },
+                { id: 'slot_front', label: '2. Poros Depan (Pinion & Clutch)' },
+                { id: 'slot_lever', label: '3. Titik Tumpu Drive Lever' },
+                { id: 'slot_center', label: '4. Inti Tengah (Armature)' },
+                { id: 'slot_rear', label: '5. Penutup Belakang (Brush)' }
+            ];
+
+            const buildArena = (team) => {
+                const accent = team === 'A' ? 'sky' : 'red';
+                return `
+                    <div class="bg-${accent}-950/25 border border-${accent}-500/40 rounded-2xl p-3.5 flex flex-col justify-between h-full relative">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-extrabold text-${accent}-400 uppercase">MEJA RAKIT ${team === 'A' ? Settings.teamAName : Settings.teamBName}</span>
+                            <span id="asm-status-${team}" class="text-[11px] font-bold text-slate-400">Pinch & Tarik Komponen</span>
+                        </div>
+
+                        <!-- Komponen yang akan ditarik -->
+                        <div class="flex justify-center my-2">
+                            <div id="asm-drag-${team}" data-draggable="true" data-team="${team}" data-target="${q.targetSlot}"
+                                class="bg-orange-600 hover:bg-orange-500 border-2 border-amber-300 text-white px-4 py-2.5 rounded-xl font-display font-bold text-base shadow-lg cursor-grab flex items-center gap-2 z-20">
+                                <i class="fas fa-gear fa-spin"></i> ${q.partName}
+                            </div>
+                        </div>
+
+                        <!-- 5 Slot Target Perakitan -->
+                        <div class="grid grid-cols-1 gap-1.5">
+                            ${slots.map(s => `
+                                <div id="asm-slot-${team}-${s.id}" data-slot-id="${s.id}"
+                                    class="border-2 border-dashed border-slate-600 bg-slate-900/80 rounded-lg px-3 py-1.5 text-xs text-slate-300 font-semibold flex justify-between items-center">
+                                    <span>${s.label}</span>
+                                    <span class="text-[10px] text-slate-500">[Taruh Di Sini]</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            };
+
+            stage.innerHTML = `
+                <div class="text-center mb-2">
+                    <h3 class="font-display font-bold text-xl text-orange-400">${q.title}</h3>
+                    <p class="text-xs text-slate-200">${q.prompt}</p>
+                </div>
+                <div class="grid grid-cols-2 gap-6 flex-1">
+                    ${buildArena('A')}
+                    ${buildArena('B')}
+                </div>
+            `;
+        },
+
+        // --- RENDER TIPE 3: PENYAMBUNGAN KABEL RANGKAIAN STARTER (BABAK 3) ---
+        renderCircuit(stage, q) {
+            const buildCircuitBoard = (team) => {
+                const accent = team === 'A' ? 'sky' : 'red';
+                return `
+                    <div class="bg-${accent}-950/25 border border-${accent}-500/40 rounded-2xl p-4 flex flex-col justify-between h-full">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-extrabold text-${accent}-400 uppercase">PAPAN RANGKAIAN ${team === 'A' ? Settings.teamAName : Settings.teamBName}</span>
+                            <span id="cir-status-${team}" class="text-[11px] font-bold text-amber-300">Tarik Ujung Kabel (Pinch)</span>
+                        </div>
+
+                        <div class="my-auto flex items-center justify-between px-4 py-6 bg-slate-950/90 border border-slate-800 rounded-xl relative">
+                            <!-- Titik Awal (Draggable Wire Tip) -->
+                            <div id="cir-start-${team}" data-draggable="true" data-team="${team}" data-wire="true"
+                                class="w-32 py-3 px-2 rounded-xl bg-amber-600 border-2 border-yellow-300 text-white text-center font-display font-bold text-sm shadow-lg cursor-grab z-20">
+                                <i class="fas fa-plug-circle-bolt block text-lg mb-0.5"></i>
+                                ${q.fromLabel}
+                            </div>
+
+                            <!-- Garis Putus-putus Indikator -->
+                            <div id="cir-line-${team}" class="flex-1 border-t-4 border-dashed border-slate-600 mx-2 text-center">
+                                <span class="text-[10px] text-slate-400 bg-slate-950 px-2">Kabel Terputus</span>
+                            </div>
+
+                            <!-- Titik Tujuan (Target Terminal) -->
+                            <div id="cir-end-${team}"
+                                class="w-32 py-3 px-2 rounded-xl bg-slate-800 border-2 border-dashed border-emerald-400 text-emerald-300 text-center font-display font-bold text-sm">
+                                <i class="fas fa-bullseye block text-lg mb-0.5"></i>
+                                ${q.toLabel}
+                            </div>
+                        </div>
+
+                        <p class="text-[11px] text-slate-400 text-center">Pinch pada kotak <b>${q.fromLabel}</b> lalu geser dan lepaskan di atas <b>${q.toLabel}</b>.</p>
+                    </div>
+                `;
+            };
+
+            stage.innerHTML = `
+                <div class="text-center mb-2">
+                    <h3 class="font-display font-bold text-xl text-orange-400">${q.title}</h3>
+                    <p class="text-xs text-slate-200">${q.prompt}</p>
+                </div>
+                <div class="grid grid-cols-2 gap-6 flex-1">
+                    ${buildCircuitBoard('A')}
+                    ${buildCircuitBoard('B')}
+                </div>
+            `;
+        },
+
+        // --- LOGIKA DRAG & DROP HAND TRACKING (BABAK 2 & BABAK 3) ---
+        onDragStart(team, virtX, virtY, el) {
+            if (GameEngine.isPaused || GameEngine.roundLocked) return;
+            if ((team === 'A' && this.answeredA) || (team === 'B' && this.answeredB)) return;
+
+            if (el.dataset.wire === 'true') {
+                this.activeDragWires[team] = { startX: virtX, startY: virtY, curX: virtX, curY: virtY };
+            } else {
+                el.style.position = 'fixed';
+                el.style.zIndex = '45';
+                el.style.pointerEvents = 'none';
+                this.moveFloatingEl(el, virtX, virtY);
+            }
+        },
+
+        onDragMove(team, virtX, virtY, el) {
+            if (el.dataset.wire === 'true') {
+                if (this.activeDragWires[team]) {
+                    this.activeDragWires[team].curX = virtX;
+                    this.activeDragWires[team].curY = virtY;
+                }
+            } else {
+                this.moveFloatingEl(el, virtX, virtY);
+            }
+        },
+
+        moveFloatingEl(el, virtX, virtY) {
+            const appRect = document.getElementById('app-frame').getBoundingClientRect();
+            const screenX = appRect.left + (virtX / 1920) * appRect.width;
+            const screenY = appRect.top + (virtY / 1080) * appRect.height;
+            el.style.left = `${screenX - el.offsetWidth / 2}px`;
+            el.style.top = `${screenY - el.offsetHeight / 2}px`;
+        },
+
+        onDragRelease(team, virtX, virtY, el) {
+            const appRect = document.getElementById('app-frame').getBoundingClientRect();
+            const screenX = appRect.left + (virtX / 1920) * appRect.width;
+            const screenY = appRect.top + (virtY / 1080) * appRect.height;
+
+            // Tipe 3: Penyambungan Kabel
+            if (el.dataset.wire === 'true') {
+                this.activeDragWires[team] = null;
+                const targetEnd = document.getElementById(`cir-end-${team}`);
+                if (!targetEnd) return;
+                const rect = targetEnd.getBoundingClientRect();
+                const hit = screenX >= rect.left - 25 && screenX <= rect.right + 25 && screenY >= rect.top - 25 && screenY <= rect.bottom + 25;
+
+                if (hit) {
+                    if (team === 'A') { this.answeredA = true; this.correctTimeA = performance.now(); }
+                    if (team === 'B') { this.answeredB = true; this.correctTimeB = performance.now(); }
+                    targetEnd.classList.remove('border-dashed', 'bg-slate-800');
+                    targetEnd.classList.add('bg-emerald-600', 'text-white', 'border-white');
+                    document.getElementById(`cir-line-${team}`).className = 'flex-1 border-t-4 border-solid border-emerald-400 mx-2 text-center animate-pulse';
+                    document.getElementById(`cir-status-${team}`).textContent = 'ARUS MENGALIR ⚡';
+                    document.getElementById(`hud-state-${team.toLowerCase()}`).textContent = 'Status: Tersambung ⚡';
+                    GameEngine.recordTeamResult(team, true, this.currentData.points);
+                    if (this.answeredA && this.answeredB) GameEngine.resolveChallengeEarly();
+                } else {
+                    SoundFX.playWrong();
+                    document.getElementById(`cir-status-${team}`).textContent = 'Lepas tepat di terminal tujuan!';
+                }
+                return;
+            }
+
+            // Tipe 2: Perakitan Komponen
+            el.style.position = '';
+            el.style.left = '';
+            el.style.top = '';
+            el.style.zIndex = '';
+            el.style.pointerEvents = '';
+
+            const dropTarget = document.elementFromPoint(screenX, screenY);
+            const slotEl = dropTarget ? dropTarget.closest('[data-slot-id]') : null;
+
+            if (slotEl && slotEl.id.startsWith(`asm-slot-${team}-`)) {
+                const chosenSlot = slotEl.dataset.slotId;
+                const isCorrect = chosenSlot === this.currentData.targetSlot;
+
+                if (team === 'A') this.answeredA = true;
+                if (team === 'B') this.answeredB = true;
+                document.getElementById(`hud-state-${team.toLowerCase()}`).textContent = 'Status: Terpasang 🔒';
+
+                if (isCorrect) {
+                    if (team === 'A') this.correctTimeA = performance.now();
+                    if (team === 'B') this.correctTimeB = performance.now();
+                    slotEl.classList.remove('border-dashed', 'border-slate-600');
+                    slotEl.classList.add('bg-emerald-600', 'border-emerald-300', 'text-white');
+                    slotEl.innerHTML = `<span><i class="fas fa-check-circle mr-1"></i> ${this.currentData.partName}</span><span>TERKUNCI</span>`;
+                    el.classList.add('hidden');
+                    GameEngine.recordTeamResult(team, true, this.currentData.points);
+                } else {
+                    slotEl.classList.add('bg-red-900/70', 'border-red-400');
+                    GameEngine.recordTeamResult(team, false, 0);
+                }
+
+                if (this.answeredA && this.answeredB) GameEngine.resolveChallengeEarly();
+            }
+        },
+
+        renderActiveWires(ctx) {
+            ['A', 'B'].forEach(team => {
+                const w = this.activeDragWires[team];
+                if (!w) return;
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(w.startX, w.startY);
+                ctx.lineTo(w.curX, w.curY);
+                ctx.strokeStyle = team === 'A' ? '#38bdf8' : '#f87171';
+                ctx.lineWidth = 8;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+                ctx.restore();
+            });
+        }
+    };
+
+    /**
+     * 6. GAME ENGINE UTAMA (ALUR 5 BABAK, TIMER 15 DETIK, PENILAIAN & LOCAL STORAGE)
+     */
+    window.GameEngine = {
+        currentIdx: 0,
+        timeLeft: 15,
+        timerInterval: null,
+        isPaused: false,
+        roundLocked: false,
+        matchStartTime: 0,
+
+        stats: {
+            A: { score: 0, correct: 0, wrong: 0, roundScores: [0, 0, 0, 0, 0], speedBonus: 0 },
+            B: { score: 0, correct: 0, wrong: 0, roundScores: [0, 0, 0, 0, 0], speedBonus: 0 }
+        },
+
+        showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            const pauseBtn = document.getElementById('btn-pause');
+            if (screenId === 'screen-arena') pauseBtn.classList.remove('hidden');
+            else pauseBtn.classList.add('hidden');
+        },
+
+        goHome() {
+            this.stopTimer();
+            this.isPaused = false;
+            document.getElementById('pause-overlay').classList.add('hidden');
+            this.showScreen('screen-home');
+        },
+
+        enterHomeFromSplash() {
+            SoundFX.init();
+            SoundFX.playCorrect();
+            this.showScreen('screen-home');
+        },
+
+        startCalibrationFlow() {
+            SoundFX.init();
+            SoundFX.playPinch();
+            Calibration.reset();
+            this.showScreen('screen-calibration');
+        },
+
+        startMatch() {
+            SoundFX.playCorrect();
+            this.currentIdx = 0;
+            this.isPaused = false;
+            this.matchStartTime = Date.now();
+            this.stats = {
+                A: { score: 0, correct: 0, wrong: 0, roundScores: [0, 0, 0, 0, 0], speedBonus: 0 },
+                B: { score: 0, correct: 0, wrong: 0, roundScores: [0, 0, 0, 0, 0], speedBonus: 0 }
+            };
+            this.updateScoreHUD();
+            this.showScreen('screen-arena');
+            this.loadChallenge(0);
+        },
+
+        loadChallenge(idx) {
+            this.stopTimer();
+            this.roundLocked = false;
+            this.currentIdx = idx;
+            this.timeLeft = 15;
+            this.renderTimerHUD();
+
+            const q = ChallengeBank[idx];
+            const indexInRound = idx % 5;
+            ChallengeController.render(q, indexInRound);
+
+            this.timerInterval = setInterval(() => {
+                if (this.isPaused) return;
+                this.timeLeft--;
+                this.renderTimerHUD();
+
+                if (this.timeLeft <= 4 && this.timeLeft > 0) {
+                    SoundFX.playTickWarn();
+                }
+
+                if (this.timeLeft <= 0) {
+                    this.stopTimer();
+                    this.finishCurrentChallenge();
+                }
+            }, 1000);
+        },
+
+        renderTimerHUD() {
+            const el = document.getElementById('hud-timer');
+            el.textContent = this.timeLeft;
+            el.className = this.timeLeft <= 4
+                ? 'font-display font-extrabold text-2xl text-red-500 animate-ping'
+                : 'font-display font-extrabold text-2xl text-amber-400';
+        },
+
+        stopTimer() {
+            if (this.timerInterval) {
+                clearInterval(this.timerInterval);
+                this.timerInterval = null;
+            }
+        },
+
+        togglePause() {
+            this.isPaused = !this.isPaused;
+            const overlay = document.getElementById('pause-overlay');
+            if (this.isPaused) overlay.classList.remove('hidden');
+            else overlay.classList.add('hidden');
+        },
+
+        recordTeamResult(team, isCorrect, basePoints) {
+            const roundIdx = ChallengeBank[this.currentIdx].round - 1;
+            if (isCorrect) {
+                SoundFX.playCorrect();
+                this.stats[team].score += basePoints;
+                this.stats[team].correct++;
+                this.stats[team].roundScores[roundIdx] += basePoints;
+            } else {
+                SoundFX.playWrong();
+                this.stats[team].wrong++;
+            }
+            this.updateScoreHUD();
+        },
+
+        resolveChallengeEarly() {
+            this.stopTimer();
+            this.finishCurrentChallenge();
+        },
+
+        finishCurrentChallenge() {
+            if (this.roundLocked) return;
+            this.roundLocked = true;
+
+            const q = ChallengeBank[this.currentIdx];
+
+            // Hitung Bonus Kecepatan (+2 poin per tantangan jika menjawab benar paling cepat dengan selisih > 120ms)
+            const tA = ChallengeController.correctTimeA;
+            const tB = ChallengeController.correctTimeB;
+            let bonusNote = '';
+
+            if (tA && !tB) {
+                this.stats.A.score += 2;
+                this.stats.A.speedBonus += 2;
+                bonusNote = ` | ⚡ Bonus Cepat +2: ${Settings.teamAName}`;
+            } else if (tB && !tA) {
+                this.stats.B.score += 2;
+                this.stats.B.speedBonus += 2;
+                bonusNote = ` | ⚡ Bonus Cepat +2: ${Settings.teamBName}`;
+            } else if (tA && tB && Math.abs(tA - tB) > 120) {
+                const fastest = tA < tB ? 'A' : 'B';
+                this.stats[fastest].score += 2;
+                this.stats[fastest].speedBonus += 2;
+                bonusNote = ` | ⚡ Bonus Cepat +2: ${fastest === 'A' ? Settings.teamAName : Settings.teamBName}`;
+            }
+
+            // Catat jawaban tidak dijawab sebagai salah
+            if (!ChallengeController.answeredA) this.stats.A.wrong++;
+            if (!ChallengeController.answeredB) this.stats.B.wrong++;
+
+            this.updateScoreHUD();
+
+            // Tampilkan pembahasan singkat
+            document.getElementById('arena-feedback-text').innerHTML =
+                `<b class="text-emerald-400">Pembahasan:</b> ${q.explanation}<span class="text-amber-300 font-bold">${bonusNote}</span>`;
+
+            // Lanjut ke tantangan berikutnya atau jeda antarbabak setelah 3.2 detik
+            setTimeout(() => {
+                const nextIdx = this.currentIdx + 1;
+                if (nextIdx >= ChallengeBank.length) {
+                    this.finishMatch();
+                } else if (nextIdx % 5 === 0) {
+                    this.showRoundIntermission(nextIdx);
+                } else {
+                    this.loadChallenge(nextIdx);
+                }
+            }, 3200);
+        },
+
+        showRoundIntermission(nextIdx) {
+            const nextRoundObj = ChallengeBank[nextIdx];
+            document.getElementById('inter-title').textContent = `PERSIAPAN BABAK ${nextRoundObj.round}: ${nextRoundObj.roundName}`;
+            document.getElementById('inter-desc').textContent = `Nilai per jawaban benar meningkat menjadi +${nextRoundObj.points} Poin! Bersiaplah!`;
+            document.getElementById('inter-team-a').textContent = Settings.teamAName;
+            document.getElementById('inter-team-b').textContent = Settings.teamBName;
+            document.getElementById('inter-score-a').textContent = this.stats.A.score;
+            document.getElementById('inter-score-b').textContent = this.stats.B.score;
+
+            this.showScreen('screen-intermission');
+
+            let count = 4;
+            document.getElementById('inter-countdown').textContent = count;
+            const iv = setInterval(() => {
+                count--;
+                document.getElementById('inter-countdown').textContent = count;
+                if (count <= 0) {
+                    clearInterval(iv);
+                    this.showScreen('screen-arena');
+                    this.loadChallenge(nextIdx);
+                }
+            }, 1000);
+        },
+
+        updateScoreHUD() {
+            document.getElementById('hud-score-a').textContent = this.stats.A.score;
+            document.getElementById('hud-score-b').textContent = this.stats.B.score;
+        },
+
+        finishMatch() {
+            this.stopTimer();
+            const elapsedSec = Math.floor((Date.now() - this.matchStartTime) / 1000);
+            const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+            const secs = String(elapsedSec % 60).padStart(2, '0');
+
+            const sA = this.stats.A;
+            const sB = this.stats.B;
+
+            let winnerText = 'PERTANDINGAN SERI (DRAW) 🤝';
+            if (sA.score > sB.score) winnerText = `PEMENANG: ${Settings.teamAName} 🏆`;
+            else if (sB.score > sA.score) winnerText = `PEMENANG: ${Settings.teamBName} 🏆`;
+
+            document.getElementById('res-winner-banner').textContent = winnerText;
+            document.getElementById('res-duration').textContent = `Waktu Penyelesaian: ${mins}:${secs}`;
+
+            const fillTeamCard = (team, st, name) => {
+                const low = team.toLowerCase();
+                document.getElementById(`res-name-${low}`).textContent = name;
+                document.getElementById(`res-score-${low}`).textContent = st.score;
+                document.getElementById(`res-correct-${low}`).textContent = st.correct;
+                document.getElementById(`res-wrong-${low}`).textContent = st.wrong;
+                const acc = Math.round((st.correct / 25) * 100);
+                document.getElementById(`res-acc-${low}`).textContent = `${acc}%`;
+
+                document.getElementById(`res-round-breakdown-${low}`).innerHTML = `
+                    <div class="flex justify-between"><span>1. Component Hunter:</span><b>${st.roundScores[0]} pts</b></div>
+                    <div class="flex justify-between"><span>2. Mechanic Assembly:</span><b>${st.roundScores[1]} pts</b></div>
+                    <div class="flex justify-between"><span>3. Electric Circuit:</span><b>${st.roundScores[2]} pts</b></div>
+                    <div class="flex justify-between"><span>4. Troubleshooting:</span><b>${st.roundScores[3]} pts</b></div>
+                    <div class="flex justify-between"><span>5. Final Battle (HOTS):</span><b>${st.roundScores[4]} pts</b></div>
+                    <div class="flex justify-between text-amber-400"><span>Bonus Kecepatan:</span><b>+${st.speedBonus} pts</b></div>
+                `;
+
+                // Penghargaan (Awards)
+                const awards = [];
+                if (st.roundScores[1] >= 80) awards.push('🔧 Master Mechanic');
+                if (st.roundScores[2] >= 120) awards.push('⚡ Electrical Expert');
+                if (st.roundScores[3] >= 120) awards.push('🕵️ Troubleshooting Champion');
+                if (st.speedBonus >= 10) awards.push('🚀 Fastest Mechanic');
+                if (awards.length === 0) awards.push('🏅 Junior Starter Technician');
+
+                document.getElementById(`res-awards-${low}`).innerHTML = awards.map(a =>
+                    `<span class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-bold">${a}</span>`
+                ).join('');
+            };
+
+            fillTeamCard('A', sA, Settings.teamAName);
+            fillTeamCard('B', sB, Settings.teamBName);
+
+            // Simpan hasil ke Local Storage
+            this.saveMatchHistory(winnerText);
+            this.showScreen('screen-result');
+        },
+
+        saveMatchHistory(winnerText) {
+            try {
+                const key = 'garage_battle_history_v1';
+                const existing = JSON.parse(localStorage.getItem(key) || '[]');
+                existing.unshift({
+                    date: new Date().toLocaleDateString('id-ID'),
+                    teamA: `${Settings.teamAName} (${this.stats.A.score})`,
+                    teamB: `${Settings.teamBName} (${this.stats.B.score})`,
+                    winner: winnerText.replace('PEMENANG: ', '')
+                });
+                localStorage.setItem(key, JSON.stringify(existing.slice(0, 15)));
+            } catch (e) {}
+        },
+
+        resetStoredScores() {
+            try {
+                localStorage.removeItem('garage_battle_history_v1');
+            } catch (e) {}
+            UI.renderHistoryTable();
+            SoundFX.playPinch();
+        }
+    };
+
+    /**
+     * 7. UI MODAL & PEMBAHASAN HELPER
+     */
+    window.UI = {
+        openModal(id) {
+            SoundFX.playPinch();
+            if (id === 'modal-review') this.renderReviewList();
+            document.getElementById(id).classList.remove('hidden');
+        },
+
+        closeModal(id) {
+            SoundFX.playPinch();
+            document.getElementById(id).classList.add('hidden');
+        },
+
+        openHistoryModal() {
+            this.renderHistoryTable();
+            this.openModal('modal-history');
+        },
+
+        renderHistoryTable() {
+            const tbody = document.getElementById('history-table-body');
+            let list = [];
+            try {
+                list = JSON.parse(localStorage.getItem('garage_battle_history_v1') || '[]');
+            } catch (e) {}
+
+            if (list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-slate-400">Belum ada riwayat pertandingan tersimpan.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = list.map(row => `
+                <tr class="hover:bg-slate-800/60">
+                    <td class="py-2 px-3 text-slate-400">${row.date}</td>
+                    <td class="py-2 px-3 text-sky-400 font-bold">${row.teamA}</td>
+                    <td class="py-2 px-3 text-red-400 font-bold">${row.teamB}</td>
+                    <td class="py-2 px-3 text-amber-300 font-bold">${row.winner}</td>
+                </tr>
+            `).join('');
+        },
+
+        renderReviewList() {
+            const container = document.getElementById('review-list-container');
+            container.innerHTML = ChallengeBank.map((q, i) => `
+                <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-3">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-bold text-orange-400">Tantangan #${i + 1} — Babak ${q.round}: ${q.roundName}</span>
+                        <span class="text-[11px] bg-slate-900 px-2 py-0.5 rounded text-sky-400">+${q.points} Poin</span>
+                    </div>
+                    <p class="font-semibold text-white mb-1">${q.title}</p>
+                    <p class="text-emerald-300"><b>Kunci & Pembahasan:</b> ${q.explanation}</p>
+                </div>
+            `).join('');
+        }
+    };
+
+    // Shortcut Keyboard Guru: Tombol 'P' untuk Jeda/Pause
+    window.addEventListener('keydown', e => {
+        if (e.key.toLowerCase() === 'p' && document.getElementById('screen-arena').classList.contains('active')) {
+            GameEngine.togglePause();
+        }
+    });
+
+    // Inisialisasi Hand Tracker & Webcam saat halaman dimuat
+    window.addEventListener('DOMContentLoaded', () => {
+        HandTracker.init();
+    });
+</script>
+</body>
+</html>
